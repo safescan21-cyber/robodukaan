@@ -16,16 +16,36 @@ type Live = {
 export default function VisitorsPage() {
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [counter, setCounter] = useState<{ show: boolean; total: number; today: number; since: string | null } | null>(null);
+  type Counter = { show: boolean; total: number; today: number; counted: number; baseline: number; baseline_note: string | null; since: string | null };
+  const [counter, setCounter] = useState<Counter | null>(null);
   const [saving, setSaving] = useState(false);
   const loadCounter = useCallback(async () => {
     const { data } = await getSupabase().rpc("public_visit_stats");
-    if (data) setCounter(data as { show: boolean; total: number; today: number; since: string | null });
+    if (data) setCounter(data as Counter);
   }, []);
+  // Merge into the saved settings so the starting number and its note are kept.
+  async function saveCounter(change: Record<string, unknown>) {
+    setSaving(true);
+    const sb = getSupabase();
+    const { data } = await sb.from("site_content").select("value").eq("key", "visitor_counter").maybeSingle();
+    const { error } = await sb.from("site_content").upsert({ key: "visitor_counter", value: { ...((data?.value as object) ?? {}), ...change }, updated_at: new Date().toISOString() });
+    setSaving(false);
+    if (error) return setError(error.message);
+    revalidateCatalog();
+    loadCounter();
+  }
+  async function saveBaseline(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const n = Math.max(0, Math.floor(Number(f.get("baseline")) || 0));
+    await saveCounter({ baseline: n, baseline_note: String(f.get("note") ?? "").trim().slice(0, 160) });
+  }
   async function toggleCounter() {
     if (!counter) return;
     setSaving(true);
-    const { error } = await getSupabase().from("site_content").upsert({ key: "visitor_counter", value: { show: !counter.show }, updated_at: new Date().toISOString() });
+    const sb = getSupabase();
+    const { data: cur } = await sb.from("site_content").select("value").eq("key", "visitor_counter").maybeSingle();
+    const { error } = await sb.from("site_content").upsert({ key: "visitor_counter", value: { ...((cur?.value as object) ?? {}), show: !counter.show }, updated_at: new Date().toISOString() });
     setSaving(false);
     if (error) return setError(error.message);
     revalidateCatalog();
@@ -60,6 +80,18 @@ export default function VisitorsPage() {
             ? <>Shows “<b>{counter.total.toLocaleString("en-IN")}</b> visitors · online now” at the top of every page and in the footer. Counting started {counter.since ? new Date(counter.since).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "with the first visit"}; {counter.today.toLocaleString("en-IN")} today. Each visitor session counts once; admins and bots are not counted.</>
             : "Needs database update 030 (it installs itself within a few minutes)."}</p>
         </div>
+        {counter && (
+          <form onSubmit={saveBaseline} className="flex w-full flex-wrap items-end gap-2 border-t border-black/5 pt-3 text-sm">
+            <label className="font-medium">Real visitors before {counter.since ? new Date(counter.since).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "counting started"}
+              <input name="baseline" type="number" min={0} defaultValue={counter.baseline} className="mt-1 block w-32 rounded border border-slate-300 px-2 py-1.5" />
+            </label>
+            <label className="min-w-[14rem] flex-1 font-medium">Where the number comes from
+              <input name="note" defaultValue={counter.baseline_note ?? ""} maxLength={160} placeholder="e.g. Google Search Console clicks, 3 months" className="mt-1 block w-full rounded border border-slate-300 px-2 py-1.5" />
+            </label>
+            <button disabled={saving} className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">Save</button>
+            <p className="w-full text-xs text-slate-500">Only real numbers (Search Console clicks, analytics, server logs). Total shown = this number + {counter.counted.toLocaleString("en-IN")} counted since then.</p>
+          </form>
+        )}
         {counter && <button disabled={saving} onClick={toggleCounter} className={`rounded-md px-4 py-2 text-sm font-bold text-white disabled:opacity-60 ${counter.show ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700"}`}>{saving ? "Saving…" : counter.show ? "Hide counter" : "Show counter"}</button>}
       </section>
       {!live && !error && <div className="h-40 animate-pulse rounded-md bg-slate-100" />}
