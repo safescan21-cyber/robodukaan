@@ -24,13 +24,12 @@ export function VisitorCounter({ variant = "strip" }: { variant?: "strip" | "foo
     return (
       <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white/5 px-3 py-2 text-sm text-slate-200 ring-1 ring-white/10">
         <span>👀 <b className="text-white">{n(s.total)}</b> visitors so far</span>
-        <span>· <b className="text-white">{n(s.today)}</b> today</span>
         <span className="inline-flex items-center gap-1.5">· <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" /><b className="text-white">{n(Math.max(s.online, 1))}</b> online now</span>
       </p>
     );
   }
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap" title={`${n(s.total)} visitors so far, ${n(s.today)} today`}>
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap" title={`${n(s.total)} visitors so far`}>
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
       <b className="text-white">{n(s.total)}</b> visitors · <b className="text-white">{n(Math.max(s.online, 1))}</b> online
     </span>
