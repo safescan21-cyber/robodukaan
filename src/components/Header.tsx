@@ -8,6 +8,7 @@ import { MobileMenu } from "./MobileMenu";
 import { SearchBox } from "./SearchBox";
 import { Logo } from "./Logo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { VisitorCounter } from "./VisitorCounter";
 import { getT } from "@/i18n/server";
 import { localizePath } from "@/i18n/config";
 
@@ -19,10 +20,11 @@ export async function Header() {
       {/* Top strip */}
       <div className="bg-slate-900 text-xs text-slate-300">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">
-          <p className="truncate">
+          <p className="min-w-0 truncate">
             {t("header.strip", { amount: formatINR(FREE_SHIPPING_FROM) })}
           </p>
           <div className="flex shrink-0 items-center gap-4">
+            <VisitorCounter />
             <LanguageSwitcher />
             <Link href="/track" className="hidden hover:text-white sm:inline">{t("nav.trackOrder")}</Link>
             {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="hidden hover:text-white sm:inline">📞 {STORE.phone}</a>}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
+import { revalidateCatalog } from "@/lib/admin";
 
 type Live = {
   online: number; online_logged_in: number; today_visitors: number; today_product_views: number;
@@ -15,16 +16,31 @@ type Live = {
 export default function VisitorsPage() {
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [counter, setCounter] = useState<{ show: boolean; total: number; today: number; since: string | null } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const loadCounter = useCallback(async () => {
+    const { data } = await getSupabase().rpc("public_visit_stats");
+    if (data) setCounter(data as { show: boolean; total: number; today: number; since: string | null });
+  }, []);
+  async function toggleCounter() {
+    if (!counter) return;
+    setSaving(true);
+    const { error } = await getSupabase().from("site_content").upsert({ key: "visitor_counter", value: { show: !counter.show }, updated_at: new Date().toISOString() });
+    setSaving(false);
+    if (error) return setError(error.message);
+    revalidateCatalog();
+    loadCounter();
+  }
   const load = useCallback(async () => {
     const { data, error } = await getSupabase().rpc("admin_live_visitors");
     setError(error ? (/admin_live_visitors|function/.test(error.message) ? "Run database update 020 first." : error.message) : null);
     if (data) setLive(data as Live);
   }, []);
   useEffect(() => {
-    const first = setTimeout(load, 0);
+    const first = setTimeout(() => { load(); loadCounter(); }, 0);
     const t = setInterval(load, 30_000);
     return () => { clearTimeout(first); clearInterval(t); };
-  }, [load]);
+  }, [load, loadCounter]);
 
   const card = (label: string, value: number | string, hint?: string) => (
     <div className="rounded-md bg-white p-4 ring-1 ring-slate-200"><p className="text-xs uppercase text-slate-500">{label}</p><p className="text-2xl font-bold">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}</div>
@@ -37,6 +53,15 @@ export default function VisitorsPage() {
       </div>
       <p className="text-sm text-slate-600">Live view – updates every 30 seconds. Admins are not counted. Visitors who are not logged in are anonymous.</p>
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
+      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-md p-4 ring-1 ${counter?.show === false ? "bg-slate-100 ring-slate-300" : "bg-emerald-50 ring-emerald-200"}`}>
+        <div>
+          <p className="font-semibold">{counter ? (counter.show ? "👀 Public visitor counter is ON" : "Public visitor counter is OFF") : "Public visitor counter"}</p>
+          <p className="text-sm text-slate-600">{counter
+            ? <>Shows “<b>{counter.total.toLocaleString("en-IN")}</b> visitors · online now” at the top of every page and in the footer. Counting started {counter.since ? new Date(counter.since).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "with the first visit"}; {counter.today.toLocaleString("en-IN")} today. Each visitor session counts once; admins and bots are not counted.</>
+            : "Needs database update 030 (it installs itself within a few minutes)."}</p>
+        </div>
+        {counter && <button disabled={saving} onClick={toggleCounter} className={`rounded-md px-4 py-2 text-sm font-bold text-white disabled:opacity-60 ${counter.show ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700"}`}>{saving ? "Saving…" : counter.show ? "Hide counter" : "Show counter"}</button>}
+      </section>
       {!live && !error && <div className="h-40 animate-pulse rounded-md bg-slate-100" />}
       {live && (
         <>
