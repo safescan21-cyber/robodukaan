@@ -12,7 +12,7 @@ export async function Footer() {
   const profiles = BUSINESS_SITES.filter((x) => links[x.key]).map((x) => ({ label: x.label, href: links[x.key]! }));
   const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
   return (
-    <footer className="mt-16 bg-slate-900 text-slate-400">
+    <footer className="bg-slate-900 text-slate-400">
       {profiles.length > 0 && <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE}/#organization`, url: SITE, sameAs: profiles.map((p) => p.href) }} />}
       <div className="border-b border-white/10">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 text-sm sm:grid-cols-2 lg:grid-cols-4">

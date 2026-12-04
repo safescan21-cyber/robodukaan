@@ -6,6 +6,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { HeroSlider } from "@/components/HeroSlider";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
+import { QuickFacts } from "@/components/QuickFacts";
 import { FaultSearch } from "@/components/FaultSearch";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
@@ -26,6 +27,10 @@ export default async function HomePage() {
       <h1 className="sr-only">{t("meta.title")}</h1>
       <Suspense fallback={<div className="h-56 animate-pulse rounded-md bg-slate-200 sm:h-72 lg:h-[340px]" />}>
         <Hero />
+      </Suspense>
+
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
+        <QuickFacts />
       </Suspense>
 
       <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-slate-100" />}>

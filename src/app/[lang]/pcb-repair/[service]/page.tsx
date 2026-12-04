@@ -11,6 +11,7 @@ import { REPAIR_SERVICES, getRepairService } from "@/lib/seo-content";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { brandsForService } from "@/lib/repair-brands";
 import { BrandBadges } from "@/components/BrandBadges";
+import { QuickFacts } from "@/components/QuickFacts";
 import { guidesForService } from "@/lib/repair-guides";
 import { STATES } from "@/lib/locations";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
@@ -75,6 +76,7 @@ async function Service({ params }: Pick<PageProps<"/[lang]/pcb-repair/[service]"
         <h1 className="text-2xl font-extrabold sm:text-3xl">{s.title}</h1>
         <p className="mt-3 max-w-3xl text-brand-100">{s.intro}</p>
         <Link href="/pcb-repair#repair-form" className="mt-5 inline-block rounded-md bg-accent-500 px-5 py-2.5 font-bold text-white hover:bg-accent-600">{t("loc.getQuote")}</Link>
+        <QuickFacts variant="dark" className="mt-6" />
       </section>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">

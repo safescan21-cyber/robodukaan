@@ -9,6 +9,8 @@ import { WishlistProvider } from "@/components/WishlistProvider";
 import { CompareProvider } from "@/components/CompareProvider";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { SiteStrips } from "@/components/SiteStrips";
+import { HideOn } from "@/components/HideOn";
 import { ChatLoader } from "@/components/ChatLoader";
 import { JsonLd } from "@/components/JsonLd";
 import { SELLER, STORE } from "@/lib/constants";
@@ -93,6 +95,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
                <CompareProvider>
                 <div className="print:hidden"><Header /></div>
                 <main className="flex-1">{children}</main>
+                <div className="mt-16 print:hidden"><Suspense fallback={null}><HideOn><SiteStrips /></HideOn></Suspense></div>
                 <div className="print:hidden"><Footer /><ChatLoader /></div>
                 <Suspense fallback={null}><VisitTracker /></Suspense>
                </CompareProvider>
