@@ -26,7 +26,7 @@ const fromDrive = (b: DriveBrand): RepairBrand =>
     : { service: "vfd-drive-repair", slug: b.slug, brand: vfdName[b.slug] ?? b.brand, noun: "VFD", series: b.series, faultBrand: b.slug };
 
 export const REPAIR_BRANDS: RepairBrand[] = [
-  ...DRIVE_BRANDS.filter((b) => b.kind !== "plc").map(fromDrive),
+  ...DRIVE_BRANDS.filter((b) => b.kind !== "plc" && b.kind !== "comm").map(fromDrive),
   { service: "plc-repair", slug: "siemens", brand: "Siemens", noun: "PLC", series: "S7-200, S7-200 SMART, S7-1200, S7-300, LOGO!" },
   { service: "plc-repair", slug: "allen-bradley", brand: "Allen-Bradley", noun: "PLC", series: "MicroLogix, CompactLogix, SLC 500" },
   { service: "plc-repair", slug: "mitsubishi", brand: "Mitsubishi", noun: "PLC", series: "FX3U, FX3G, FX5U, Q series" },

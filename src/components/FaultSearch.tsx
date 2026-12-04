@@ -8,15 +8,22 @@ export type FaultItem = { b: string; bs: string; c: string; s: string; n: string
 const norm = (x: string) => x.toLowerCase().replace(/[\s._\-/:]+/g, "");
 
 // Type an error code ("oc", "AL-014", "F30001", "E.OC1") or a word ("earth fault") – matching pages appear at once.
-export function FaultSearch({ items, autoFocus = false }: { items: FaultItem[]; autoFocus?: boolean }) {
+// The full list (900+ codes) is loaded from /fault-index.json the first time it's needed.
+let cache: Promise<FaultItem[]> | null = null;
+export const loadFaultItems = () => (cache ??= fetch("/fault-index.json").then((r) => r.json()).catch(() => { cache = null; return []; }));
+
+export function FaultSearch({ items: given, autoFocus = false }: { items?: FaultItem[]; autoFocus?: boolean }) {
   const [q, setQ] = useState("");
+  const [loaded, setLoaded] = useState<FaultItem[] | null>(null);
+  const items = useMemo(() => given ?? loaded ?? [], [given, loaded]);
+  const load = () => { if (!given && !loaded) loadFaultItems().then(setLoaded); };
   useEffect(() => {
     const t = setTimeout(() => {
       const fromUrl = new URLSearchParams(window.location.search).get("q");
-      if (fromUrl) setQ(fromUrl);
+      if (fromUrl) { setQ(fromUrl); if (!given) loadFaultItems().then(setLoaded); }
     }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [given]);
   const hits = useMemo(() => {
     const raw = q.trim().toLowerCase();
     if (raw.length < 2) return [];
@@ -43,13 +50,15 @@ export function FaultSearch({ items, autoFocus = false }: { items: FaultItem[]; 
       <label htmlFor="fault-q" className="sr-only">Search error code</label>
       <div className="relative">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input id="fault-q" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={autoFocus} autoComplete="off"
+        <input id="fault-q" value={q} onFocus={load} onChange={(e) => { setQ(e.target.value); load(); }} autoFocus={autoFocus} autoComplete="off"
           placeholder="Type the code on the display – e.g. oc, AL-014, F30001, E.OC1, SF LED"
           className="w-full rounded-xl border-0 bg-white py-4 pe-4 ps-12 text-base text-slate-900 shadow-lg ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-accent-500" />
       </div>
       {q.trim().length >= 2 && (
         <div className="mt-3 overflow-hidden rounded-xl bg-white text-slate-900 shadow-lg ring-1 ring-slate-200">
-          {hits.length === 0 ? (
+          {!given && !loaded ? (
+            <p className="p-4 text-sm text-slate-500">Loading codes…</p>
+          ) : hits.length === 0 ? (
             <p className="p-4 text-sm text-slate-600">No code found for “{q}”. Check the brand list below, or <Link href="/pcb-repair" className="font-semibold text-brand-700 underline">send us a photo of the display</Link>.</p>
           ) : (
             <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto">

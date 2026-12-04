@@ -2,6 +2,8 @@
 // each series; exact meanings differ between series and firmware, so pages tell readers to check
 // the drive manual. `board` = this fault often points to a power/control board problem we repair.
 
+import { COMM_BRANDS } from "./fault-codes-comm";
+
 export type FaultCode = {
   code: string;
   name: string;
@@ -15,7 +17,7 @@ export type DriveBrand = {
   slug: string;
   brand: string;
   series: string;
-  kind?: "vfd" | "servo" | "plc"; // default "vfd"
+  kind?: "vfd" | "servo" | "plc" | "comm"; // default "vfd"; comm = HMI / PLC communication errors
   short?: string; // short name for page titles when the full name is too long (e.g. "Mitsubishi FX")
   intro: string;
   codes: FaultCode[];
@@ -77,7 +79,7 @@ const groundFaultChecks = [
   "If insulation is fine, the output IGBT or current sensor may be faulty",
 ];
 
-export const DRIVE_BRANDS: DriveBrand[] = [
+const BASE_BRANDS: DriveBrand[] = [
   {
     slug: "delta",
     brand: "Delta",
@@ -658,6 +660,9 @@ export const DRIVE_BRANDS: DriveBrand[] = [
   },
 ];
 
+// HMI & PLC communication errors (C-more, Modbus, AB DF1/DH485, GE SNPX, Mitsubishi Q, Omron, S7-200 PPI).
+export const DRIVE_BRANDS: DriveBrand[] = [...BASE_BRANDS, ...COMM_BRANDS];
+
 export function getDriveBrand(slug: string) {
   return DRIVE_BRANDS.find((b) => b.slug === slug);
 }
@@ -673,7 +678,8 @@ export function getFaultCode(brandSlug: string, slug: string) {
   return brand && code ? { brand, code } : null;
 }
 
-export const kindLabel = (b: Pick<DriveBrand, "kind">) => (b.kind === "servo" ? "servo drive" : b.kind === "plc" ? "PLC" : "VFD / inverter");
+export const kindLabel = (b: Pick<DriveBrand, "kind">) =>
+  b.kind === "servo" ? "servo drive" : b.kind === "plc" ? "PLC" : b.kind === "comm" ? "HMI / PLC communication" : "VFD / inverter";
 
 
 // Compact list for the error-code search box (client side).

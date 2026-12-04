@@ -7,7 +7,7 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { FaultSearch } from "@/components/FaultSearch";
-import { DRIVE_BRANDS, faultSearchItems } from "@/lib/fault-codes";
+import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
 import { PCB_LESSONS } from "@/lib/pcb-design";
 import { REPAIR_BRANDS } from "@/lib/repair-brands";
@@ -135,7 +135,7 @@ function FixHub() {
           <p className="text-xs font-semibold uppercase tracking-widest text-accent-400">Machine stopped?</p>
           <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Find what the error code means</h2>
           <p className="mt-2 max-w-xl text-slate-300">{codes} VFD, servo and PLC error codes from {DRIVE_BRANDS.length} brands – meaning, causes and what to check first.</p>
-          <div className="mt-5 max-w-xl"><FaultSearch items={faultSearchItems()} /></div>
+          <div className="mt-5 max-w-xl"><FaultSearch /></div>
           <p className="mt-4 text-sm text-slate-300">Still faulty? <Link href="/pcb-repair" className="font-semibold text-accent-400 hover:underline">Send board photos for a free repair quote →</Link></p>
         </div>
         <div className="relative grid gap-3 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-1">

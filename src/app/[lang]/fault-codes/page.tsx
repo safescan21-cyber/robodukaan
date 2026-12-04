@@ -3,8 +3,10 @@ import Link from "@/i18n/client";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { RepairCta } from "@/components/LocationBlocks";
 import { getT } from "@/i18n/server";
-import { DRIVE_BRANDS, codeSlug, faultSearchItems } from "@/lib/fault-codes";
+import { DRIVE_BRANDS, codeSlug } from "@/lib/fault-codes";
 import { FaultSearch } from "@/components/FaultSearch";
+import { FaultBrowser } from "@/components/FaultBrowser";
+import { STORE } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
 
 export const metadata: Metadata = {
@@ -25,21 +27,23 @@ export default async function FaultCodesPage() {
         <p className="relative text-xs font-semibold uppercase tracking-widest text-accent-400">{total} codes · {DRIVE_BRANDS.length} brands · free</p>
         <h1 className="relative mt-2 text-3xl font-extrabold sm:text-4xl">{t("fault.title")}</h1>
         <p className="relative mt-2 max-w-2xl text-slate-300">{t("fault.intro")}</p>
-        <div className="relative mt-6 max-w-2xl"><FaultSearch items={faultSearchItems()} /></div>
+        <div className="relative mt-6 max-w-2xl"><FaultSearch /></div>
         <p className="relative mt-4 flex flex-wrap gap-2 text-xs">
           {["oc", "ov", "Lv", "GFF", "AL-014", "E.OC1", "F0001", "SF LED"].map((x) => (
             <Link key={x} href={`/fault-codes?q=${encodeURIComponent(x)}`} className="rounded-full bg-white/10 px-3 py-1 font-mono ring-1 ring-white/20 hover:bg-white/20">{x}</Link>
           ))}
         </p>
       </section>
-      {(["vfd", "servo", "plc"] as const).map((kind) => {
+      <FaultBrowser brands={DRIVE_BRANDS.map((b) => ({ slug: b.slug, name: b.short && b.brand.length > 22 ? b.short : b.brand, kind: b.kind ?? "vfd", count: b.codes.length }))} />
+      <h2 className="mt-12 text-2xl font-extrabold">Browse by brand</h2>
+      {(["vfd", "servo", "plc", "comm"] as const).map((kind) => {
         const brands = DRIVE_BRANDS.filter((b) => (b.kind ?? "vfd") === kind);
-        const style = { vfd: ["motor", "bg-brand-50 text-brand-700"], servo: ["drone", "bg-violet-50 text-violet-700"], plc: ["chip", "bg-emerald-50 text-emerald-700"] }[kind];
+        const style = { vfd: ["motor", "bg-brand-50 text-brand-700"], servo: ["drone", "bg-violet-50 text-violet-700"], plc: ["chip", "bg-emerald-50 text-emerald-700"], comm: ["wifi", "bg-sky-50 text-sky-700"] }[kind];
         return (
           <section key={kind} className="mt-10">
             <div className="flex items-center gap-3">
               <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${style[1]}`}><CategoryIcon name={style[0]} className="h-6 w-6" /></span>
-              <h2 className="text-xl font-bold">{kind === "vfd" ? "VFD / inverter (AC drive) error codes" : kind === "servo" ? "Servo drive alarm codes" : "PLC error codes & status LED faults"}</h2>
+              <h2 className="text-xl font-bold">{kind === "vfd" ? "VFD / inverter (AC drive) error codes" : kind === "servo" ? "Servo drive alarm codes" : kind === "plc" ? "PLC error codes & status LED faults" : "HMI & PLC communication errors (Modbus, DF1, SNPX, FINS, PPI …)"}</h2>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {brands.map((b) => (
@@ -78,6 +82,27 @@ export default async function FaultCodesPage() {
         </div>
       </section>
       <p className="mt-6 rounded bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">⚠️ {t("fault.note")}</p>
+      <section className="mt-10 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-800 to-teal-900 text-white shadow-lg">
+        <div className="h-2 bg-[repeating-linear-gradient(135deg,#f59e0b_0_14px,#0f172a_14px_28px)]" aria-hidden="true" />
+        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <h2 className="text-2xl font-extrabold sm:text-3xl">Fault won&apos;t clear?</h2>
+            <p className="mt-2 text-emerald-50">Send us the code, the make and model, and a photo of the board. Our technicians tell you what&apos;s wrong and repair it at component level – with a tested, warrantied board back to you.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/pcb-repair#repair-form" className="rounded-lg bg-white px-5 py-2.5 font-bold text-emerald-900 hover:bg-emerald-50">Get a free repair quote</Link>
+              {STORE.whatsapp ? <a href={`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent("Hi, my machine shows fault code: ")}`} target="_blank" rel="noopener" className="rounded-lg bg-[#25D366] px-5 py-2.5 font-bold text-white hover:brightness-95">WhatsApp us</a> : null}
+              <Link href="/electrical-faults" className="rounded-lg px-5 py-2.5 font-semibold text-white ring-1 ring-white/40 hover:bg-white/10">Electrical fault guides</Link>
+            </div>
+          </div>
+          <div className="rounded-xl bg-black/20 p-5 text-sm ring-1 ring-white/10 lg:col-span-2">
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-200">We repair</p>
+            <p className="mt-2 flex flex-wrap gap-2">
+              {["VFD / AC drives", "Servo drives", "PLC & I/O", "HMI panels", "SMPS", "CNC boards"].map((x) => <span key={x} className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-white/15">{x}</span>)}
+            </p>
+            <p className="mt-4 text-emerald-100">Courier from anywhere in India · free photo check · no work without your approval</p>
+          </div>
+        </div>
+      </section>
       <div className="mt-8"><RepairCta place="your factory" /></div>
     </div>
   );

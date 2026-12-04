@@ -116,7 +116,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
       <section className="mt-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="text-lg font-bold">What {c.code} means</h2>
         <p className="mt-2 text-slate-700">
-          {b.kind === "plc" ? (
+          {b.kind === "plc" || b.kind === "comm" ? (
             <><strong className="font-mono">{c.code}</strong> on a {b.brand} means: <strong>{c.name.toLowerCase()}</strong>.
             {" "}Note what the machine was doing and whether it happens after a power cut, a program change or at random – that points to the cause.</>
           ) : (
