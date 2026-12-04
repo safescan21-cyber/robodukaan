@@ -68,7 +68,7 @@ export function FaultSearch({ items: given, autoFocus = false }: { items?: Fault
                     <span className="shrink-0 rounded-md bg-slate-900 px-2 py-1 font-mono text-xs font-bold text-white">{it.c.split(" / ")[0]}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{it.n}</span>
-                      <span className="block text-xs text-slate-500">{it.b} · {it.k === "servo" ? "Servo drive" : it.k === "plc" ? "PLC" : "VFD / inverter"}</span>
+                      <span className="block text-xs text-slate-500">{it.b} · {it.k === "servo" ? "Servo drive" : it.k === "plc" ? "PLC" : it.k === "comm" ? "HMI / communication" : "VFD / inverter"}</span>
                     </span>
                     <span aria-hidden="true" className="text-brand-600 rtl:-scale-x-100">→</span>
                   </Link>
