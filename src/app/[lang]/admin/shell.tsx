@@ -21,6 +21,7 @@ const ITEMS = [
   { href: "/admin/vendors", label: "Vendors", icon: "🏭" },
   { href: "/admin/case-studies", label: "Case studies", icon: "📝" },
   { href: "/admin/visitors", label: "Visitors", icon: "👥" },
+  { href: "/admin/visitors#visitor-counter", label: "Visitor counter", icon: "👀" },
   { href: "/admin/interested", label: "Interested customers", icon: "🎯" },
   { href: "/admin/ai", label: "AI assistant", icon: "🤖" },
   { href: "/admin/reports", label: "Daily report", icon: "📈" },

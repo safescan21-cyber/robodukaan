@@ -73,7 +73,7 @@ export default function VisitorsPage() {
       </div>
       <p className="text-sm text-slate-600">Live view – updates every 30 seconds. Admins are not counted. Visitors who are not logged in are anonymous.</p>
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
-      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-md p-4 ring-1 ${counter?.show === false ? "bg-slate-100 ring-slate-300" : "bg-emerald-50 ring-emerald-200"}`}>
+      <section id="visitor-counter" className={`scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-md p-4 ring-1 ${counter?.show === false ? "bg-slate-100 ring-slate-300" : "bg-emerald-50 ring-emerald-200"}`}>
         <div>
           <p className="font-semibold">{counter ? (counter.show ? "👀 Public visitor counter is ON" : "Public visitor counter is OFF") : "Public visitor counter"}</p>
           <p className="text-sm text-slate-600">{counter
