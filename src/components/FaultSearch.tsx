@@ -10,7 +10,7 @@ const norm = (x: string) => x.toLowerCase().replace(/[\s._\-/:]+/g, "");
 // Type an error code ("oc", "AL-014", "F30001", "E.OC1") or a word ("earth fault") – matching pages appear at once.
 // The full list (900+ codes) is loaded from /fault-index.json the first time it's needed.
 let cache: Promise<FaultItem[]> | null = null;
-export const loadFaultItems = () => (cache ??= fetch("/fault-index.json").then((r) => r.json()).catch(() => { cache = null; return []; }));
+export const loadFaultItems = () => (cache ??= fetch("/fault-index.json?v=2").then((r) => r.json()).catch(() => { cache = null; return []; }));
 
 export function FaultSearch({ items: given, autoFocus = false }: { items?: FaultItem[]; autoFocus?: boolean }) {
   const [q, setQ] = useState("");

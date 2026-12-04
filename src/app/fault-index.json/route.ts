@@ -4,5 +4,5 @@ import { faultSearchItems } from "@/lib/fault-codes";
 // No request data is read, so the build saves this as a static file.
 
 export function GET() {
-  return Response.json(faultSearchItems(), { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+  return Response.json(faultSearchItems(), { headers: { "Cache-Control": "public, max-age=600, s-maxage=600" } });
 }
