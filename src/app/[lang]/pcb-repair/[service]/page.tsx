@@ -10,6 +10,7 @@ import { getT } from "@/i18n/server";
 import { REPAIR_SERVICES, getRepairService } from "@/lib/seo-content";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { brandsForService } from "@/lib/repair-brands";
+import { BrandBadges } from "@/components/BrandBadges";
 import { guidesForService } from "@/lib/repair-guides";
 import { STATES } from "@/lib/locations";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
@@ -83,7 +84,8 @@ async function Service({ params }: Pick<PageProps<"/[lang]/pcb-repair/[service]"
         </section>
         <section className="rounded-md bg-white p-5 ring-1 ring-slate-200">
           <h2 className="text-lg font-bold">Brands we see most</h2>
-          <p className="mt-2 text-sm text-slate-700">{s.brands.join(" · ")}</p>
+          <BrandBadges brands={s.brands} className="mt-3" />
+          <p className="mt-2 text-[11px] text-slate-400">Brand names identify the equipment we repair; we are an independent repair service, not affiliated with these manufacturers.</p>
           {brandsForService(s.slug).length > 0 && (
             <p className="mt-2 flex flex-wrap gap-2 text-sm">{brandsForService(s.slug).map((b) => (
               <Link key={b.slug} href={`/pcb-repair/${s.slug}/${b.slug}`} className="rounded-full bg-slate-50 px-3 py-1 ring-1 ring-slate-300 hover:ring-brand-600">{b.brand} {b.noun} repair</Link>
