@@ -489,8 +489,18 @@ def main():
                 detail += f" – tried: {what}"
         warn_rows.append({"name": name, "ok": ok, "detail": detail, "warn": True})
 
+    # While a website update runs (normally 10–40 min) slow answers are expected: hold alerts, unless the
+    # update has been running for over 90 minutes (then something is stuck and a person should look).
+    if updating_now():
+        state.setdefault("_update_since", now)
+    else:
+        state.pop("_update_since", None)
+    hold = "_update_since" in state and now - state["_update_since"] < 90 * 60
+
     newly_bad, still_bad, recovered = [], [], []
     for r in results:
+        if hold and not r["ok"]:
+            continue
         if r in fixed:
             state[r["name"]] = {"fails": 0, "alerted": 0}
             continue

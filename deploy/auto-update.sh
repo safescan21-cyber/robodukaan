@@ -66,19 +66,42 @@ latest=$(as_app "git rev-parse origin/main")
 [ -f /var/lib/robodukaan-settings/indexnow-sent.txt ] || { [ -f "$APP_DIR/deploy/indexnow-new-pages.mjs" ] && (as_app "node deploy/indexnow-new-pages.mjs" >> "$LOG" 2>&1 &); }
 [ "$current" = "$latest" ] && { start_chat_setup; ensure_report; exit 0; }
 
+FAILED_FILE=/var/lib/robodukaan-settings/failed-build
+[ "$(cat "$FAILED_FILE" 2>/dev/null)" = "$latest" ] && { start_chat_setup; ensure_report; exit 0; }   # this version already failed to build
 log "Updating ${current:0:7} -> ${latest:0:7}"
-build() { as_app "git reset -q --hard $1 && npm ci --no-audit --no-fund >/dev/null 2>&1 && NEXT_TELEMETRY_DISABLED=1 npm run build >/dev/null 2>&1"; }
+# Build in a separate folder so the live website keeps running at full speed during the 10–40 minute build
+# (building in place replaced node_modules and .next under the running site: APIs and sitemap timed out).
+# Only when the new version has built is it moved in – a swap of a few seconds – and the site restarted.
+BUILD_DIR="${BUILD_DIR:-${APP_DIR}-build}"
+build() {
+  install -d -o "$APP_USER" -g "$APP_USER" "$BUILD_DIR"
+  as_app "cd '$BUILD_DIR' && { [ -d .git ] || git init -q; } && git fetch -q '$APP_DIR' '$1' && git reset -q --hard FETCH_HEAD && git clean -qfd -e node_modules -e .next" || return 1
+  install -m 600 -o "$APP_USER" -g "$APP_USER" "$APP_DIR/.env.local" "$BUILD_DIR/.env.local" 2>/dev/null || true
+  as_app "cd '$BUILD_DIR' && nice -n 15 ionice -c3 npm ci --no-audit --no-fund >/dev/null 2>&1 && NEXT_TELEMETRY_DISABLED=1 nice -n 15 ionice -c3 npm run build >/dev/null 2>&1"
+}
+swap_in() {   # move the built version into the live folder, keep the old one in the build folder for next time
+  as_app "git reset -q --hard $1" || return 1
+  for d in node_modules .next; do
+    rm -rf "$APP_DIR/$d.old"
+    [ -e "$APP_DIR/$d" ] && mv "$APP_DIR/$d" "$APP_DIR/$d.old"
+    mv "$BUILD_DIR/$d" "$APP_DIR/$d"
+  done
+  for d in node_modules .next; do rm -rf "$BUILD_DIR/$d"; mv "$APP_DIR/$d.old" "$BUILD_DIR/$d" 2>/dev/null || true; done
+}
 
-if build "$latest"; then
+if build "$latest" && swap_in "$latest"; then
   # Database updates that come with this version, before the new website starts.
   [ -f "$APP_DIR/deploy/ensure-db-migrations.sh" ] && APP_DIR="$APP_DIR" bash "$APP_DIR/deploy/ensure-db-migrations.sh" || true
   systemctl restart robodukaan
+  rm -f "$FAILED_FILE"
   log "Updated to ${latest:0:7} and restarted"
   # Tell Bing & other IndexNow search engines about the new pages (in the background, never blocks).
   [ -f "$APP_DIR/deploy/indexnow-new-pages.mjs" ] && (as_app "node deploy/indexnow-new-pages.mjs" >> "$LOG" 2>&1 &) || true
 else
-  log "Build of ${latest:0:7} FAILED - rolling back to ${current:0:7}"
-  build "$current" && systemctl restart robodukaan && log "Rolled back to ${current:0:7}"
+  # The live site was never touched, so it is still the last working version – nothing to roll back.
+  log "Build of ${latest:0:7} FAILED – the site stays on ${current:0:7}; will try again when a newer version arrives"
+  as_app "git reset -q --hard $current" || true
+  echo "$latest" > "$FAILED_FILE"
 fi
 start_chat_setup
 ensure_report
