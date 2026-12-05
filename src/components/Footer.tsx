@@ -2,7 +2,6 @@ import Link from "@/i18n/client";
 import { getBusinessLinks, getCategories, getCncSettings } from "@/lib/data";
 import { BUSINESS_SITES } from "@/lib/business-links";
 import { JsonLd } from "./JsonLd";
-import { VisitorCounter } from "./VisitorCounter";
 import { siteSections } from "@/lib/site-sections";
 import { STORE } from "@/lib/constants";
 import { Logo } from "./Logo";
@@ -90,7 +89,6 @@ export async function Footer() {
             <span>{t("footer.rights")}</span>
             <Link href="/site-map" className="inline-flex items-center gap-1 rounded border border-white/20 px-2.5 py-1 font-semibold text-slate-200 hover:border-white/50 hover:text-white">🗺️ {t("nav.sitemap")}</Link>
           </p>
-          <VisitorCounter variant="footer" />
           <p>{t("footer.gstNote")}</p>
         </div>
       </div>

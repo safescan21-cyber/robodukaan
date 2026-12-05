@@ -7,7 +7,6 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
-import { VisitorCounter } from "@/components/VisitorCounter";
 import { siteSections } from "@/lib/site-sections";
 import { getCncSettings } from "@/lib/data";
 import { FaultSearch } from "@/components/FaultSearch";
@@ -32,29 +31,15 @@ export default async function HomePage() {
         <Hero />
       </Suspense>
 
-      <VisitorCounter variant="hero" />
-
-      <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}>
-        <SectionPillars />
-      </Suspense>
-
       <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-slate-100" />}>
         <Categories />
       </Suspense>
-
-
-
-      <RecentlyViewed />
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <Row title="home.deals" sort="popular" featured href="/products" />
       </Suspense>
 
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
-        <QuickFacts />
-      </Suspense>
-
-      <FixHub />
+      <RecentlyViewed />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/category/vfd-motor-drives" className="group relative overflow-hidden rounded-md bg-gradient-to-r from-slate-900 to-brand-800 p-6 text-white">
@@ -85,6 +70,16 @@ export default async function HomePage() {
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <Row title="home.toolsRow" sort="popular" category="test-repair-tools" href="/category/test-repair-tools" />
       </Suspense>
+
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
+        <QuickFacts />
+      </Suspense>
+
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}>
+        <SectionPillars />
+      </Suspense>
+
+      <FixHub />
     </div>
   );
 }
