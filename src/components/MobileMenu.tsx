@@ -4,6 +4,7 @@ import Link from "@/i18n/client";
 import { useState } from "react";
 import type { Category } from "@/lib/types";
 import { CategoryIcon } from "./CategoryIcon";
+import { siteSections } from "@/lib/site-sections";
 import { useAuth } from "./AuthProvider";
 import { LogoutButton } from "./LogoutButton";
 import { useI18n } from "@/i18n/client";
@@ -53,21 +54,18 @@ export function MobileMenu({ categories, showCnc = true }: { categories: Categor
                 </li>
               ))}
             </ul>
+            {siteSections(t, { showCnc }).map((sec) => (
+              <div key={sec.key} className="border-t border-slate-200 py-2">
+                <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{sec.icon} {sec.title}</p>
+                <ul className="text-sm">
+                  {sec.items.map((it) => (
+                    <li key={it.href + it.label}><Link href={it.href} className="flex items-center gap-3 px-4 py-2.5 hover:bg-brand-50"><span aria-hidden="true">{it.icon}</span>{it.label}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <ul className="border-t border-slate-200 py-2 text-sm">
-              <li><Link href="/pcb-repair" className="block px-4 py-2.5 font-semibold text-accent-700 hover:bg-brand-50">🔧 {t("nav.pcbRepairService")}</Link></li>
-              <li><Link href="/products?new=1" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.newArrivals")}</Link></li>
-              <li><Link href="/products?sort=best-selling" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.bestSellers")}</Link></li>
-              <li><Link href="/quick-order" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.quickOrder")}</Link></li>
-              <li><Link href="/bulk-quote" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.bulkQuote")}</Link></li>
-              <li><Link href="/fault-codes" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.faultCodes")}</Link></li>
-              <li><Link href="/electrical-faults" className="block px-4 py-2.5 hover:bg-brand-50">Electrical faults</Link></li>
-              {showCnc && <li><Link href="/cnc-machines" className="block px-4 py-2.5 hover:bg-brand-50">CNC machine comparison</Link></li>}
-              <li><Link href="/repair-guides" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.repairGuides")}</Link></li>
-              <li><Link href="/pcb-design" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.pcbDesign")}</Link></li>
-              <li><Link href="/repair-case-studies" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.caseStudies")}</Link></li>
-              <li><Link href="/contact" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.contact")}</Link></li>
               <li><Link href="/wishlist" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.wishlist")}</Link></li>
-              <li><Link href="/track" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.trackOrder")}</Link></li>
               <li><Link href="/site-map" className="block px-4 py-2.5 hover:bg-brand-50">{t("nav.sitemap")}</Link></li>
               {user && <li><LogoutButton className="w-full px-4 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50" icon={false} /></li>}
             </ul>

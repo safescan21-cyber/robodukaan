@@ -8,6 +8,8 @@ import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
 import { VisitorCounter } from "@/components/VisitorCounter";
+import { siteSections } from "@/lib/site-sections";
+import { getCncSettings } from "@/lib/data";
 import { FaultSearch } from "@/components/FaultSearch";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
@@ -32,23 +34,27 @@ export default async function HomePage() {
 
       <VisitorCounter variant="hero" />
 
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
-        <QuickFacts />
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}>
+        <SectionPillars />
       </Suspense>
 
       <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-slate-100" />}>
         <Categories />
       </Suspense>
 
-      <Services t={t} />
 
-      <FixHub />
 
       <RecentlyViewed />
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <Row title="home.deals" sort="popular" featured href="/products" />
       </Suspense>
+
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
+        <QuickFacts />
+      </Suspense>
+
+      <FixHub />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/category/vfd-motor-drives" className="group relative overflow-hidden rounded-md bg-gradient-to-r from-slate-900 to-brand-800 p-6 text-white">
@@ -224,28 +230,38 @@ async function Row({
   );
 }
 
-// What competitors don't offer: repair + parts + know-how in one place.
-function Services({ t }: { t: (k: string) => string }) {
-  const items: [string, string, string, string][] = [
-    ["🔧", "home.svcRepair", "home.svcRepairText", "/pcb-repair"],
-    ["🔁", "home.svcFinder", "home.svcFinderText", "/replacement-finder"],
-    ["⚠️", "home.svcFault", "home.svcFaultText", "/fault-codes"],
-    ["💼", "home.svcQuote", "home.svcQuoteText", "/bulk-quote"],
-  ];
+// The site's three parts as big cards: Shop, Repair & Support, Learn & Fix.
+async function SectionPillars() {
+  const { t } = await getT();
+  const cnc = await getCncSettings();
+  const tone: Record<string, [string, string]> = {
+    shop: ["from-brand-600 to-brand-800", "bg-brand-50 text-brand-700"],
+    support: ["from-accent-500 to-orange-700", "bg-orange-50 text-accent-700"],
+    learn: ["from-emerald-600 to-teal-700", "bg-emerald-50 text-emerald-700"],
+  };
   return (
-    <section>
-      <SectionHeading title={t("home.servicesTitle")} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {items.map(([icon, title, text, href]) => (
-          <Link key={href} href={href} className="group flex gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-500">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-2xl" aria-hidden="true">{icon}</span>
-            <span>
-              <span className="block font-bold group-hover:text-brand-700">{t(title)}</span>
-              <span className="mt-0.5 block text-sm text-slate-600">{t(text)}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+    <section aria-label="What you can do on PCBDukaan" className="grid gap-4 lg:grid-cols-3">
+      {siteSections(t, { showCnc: cnc.enabled }).map((sec) => (
+        <div key={sec.key} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+          <div className={`bg-gradient-to-br p-5 text-white ${tone[sec.key][0]}`}>
+            <p className="text-3xl" aria-hidden="true">{sec.icon}</p>
+            <h2 className="mt-1 text-xl font-extrabold">{sec.title}</h2>
+            <p className="mt-1 text-sm text-white/85">{sec.intro}</p>
+          </div>
+          <ul className="grid flex-1 grid-cols-2 gap-1 p-3 text-sm">
+            {sec.items.slice(0, 6).map((it) => (
+              <li key={it.href + it.label}>
+                <Link href={it.href} className="flex items-center gap-2 rounded-lg p-2 font-medium text-slate-800 hover:bg-slate-50">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone[sec.key][1]}`} aria-hidden="true">{it.icon}</span>
+                  <span className="leading-tight">{it.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href={sec.cta.href} className={`m-3 mt-0 rounded-lg bg-gradient-to-r px-4 py-2.5 text-center text-sm font-bold text-white ${tone[sec.key][0]}`}>{sec.cta.label} →</Link>
+        </div>
+      ))}
     </section>
   );
 }
+

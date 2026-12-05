@@ -9,6 +9,8 @@ import { SearchBox } from "./SearchBox";
 import { Logo } from "./Logo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { VisitorCounter } from "./VisitorCounter";
+import { NavSections } from "./NavSections";
+import { siteSections } from "@/lib/site-sections";
 import { getT } from "@/i18n/server";
 import { localizePath } from "@/i18n/config";
 
@@ -67,21 +69,9 @@ export async function Header() {
       <nav className="hidden bg-brand-700 text-white lg:block" aria-label={t("nav.main")}>
         <div className="mx-auto flex max-w-7xl items-stretch px-4">
           <CategoryMenu categories={categories} />
-          {/* Main sections – clear, stable links help Google pick sitelinks for pcbdukaan.com. */}
-          <ul className="flex items-center text-sm font-medium">
-            {([
-              ["/products", t("nav.shop")],
-              ["/products?new=1", t("nav.newArrivals")],
-              ["/quick-order", t("nav.quickOrder"), "hidden lg:block"],
-              ["/bulk-quote", t("nav.bulkQuote")],
-              ["/fault-codes", t("nav.faultCodes")],
-              ...(cnc.enabled ? [["/cnc-machines", "CNC compare", "hidden lg:block"]] : []),
-              ["/repair-case-studies", t("nav.caseStudies"), "hidden 2xl:block"],
-              ["/contact", t("nav.contact")],
-            ] as [string, string, string?][]).map(([href, label, only]) => (
-              <li key={href} className={only}><Link href={href} className="block whitespace-nowrap px-3 py-3 hover:bg-white/10 xl:px-4">{label}</Link></li>
-            ))}
-          </ul>
+          {/* Three parts of the site – Shop, Repair & Support, Learn & Fix – plus Contact. */}
+          <NavSections sections={siteSections(t, { showCnc: cnc.enabled })} />
+          <Link href="/contact" className="flex items-center whitespace-nowrap px-4 py-3 text-sm font-medium hover:bg-white/10">{t("nav.contact")}</Link>
           <Link href="/pcb-repair" className="ml-auto flex items-center gap-1 whitespace-nowrap bg-accent-500 px-4 text-sm font-semibold hover:bg-accent-600">
             🔧 {t("nav.pcbRepair")}
           </Link>

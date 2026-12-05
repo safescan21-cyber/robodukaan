@@ -3,6 +3,7 @@ import { getBusinessLinks, getCategories, getCncSettings } from "@/lib/data";
 import { BUSINESS_SITES } from "@/lib/business-links";
 import { JsonLd } from "./JsonLd";
 import { VisitorCounter } from "./VisitorCounter";
+import { siteSections } from "@/lib/site-sections";
 import { STORE } from "@/lib/constants";
 import { Logo } from "./Logo";
 import { getT } from "@/i18n/server";
@@ -33,7 +34,7 @@ export async function Footer() {
           ))}
         </div>
       </div>
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-6">
         <div className="lg:col-span-2">
           <Logo light />
           <p className="mt-4 max-w-sm text-sm leading-relaxed">
@@ -45,38 +46,30 @@ export async function Footer() {
         <div>
           <p className="font-semibold uppercase tracking-wide text-white">{t("footer.categories")}</p>
           <ul className="mt-3 space-y-2 text-sm">
-            {categories.slice(0, 6).map((c) => (
+            {categories.map((c) => (
               <li key={c.id}><Link href={`/category/${c.slug}`} className="hover:text-white">{c.name}</Link></li>
             ))}
           </ul>
         </div>
-        <div>
-          <p className="font-semibold uppercase tracking-wide text-white">{t("account.my")}</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/account" className="hover:text-white">{t("account.my")}</Link></li>
-            <li><Link href="/account/orders" className="hover:text-white">{t("account.orders")}</Link></li>
-            <li><Link href="/wishlist" className="hover:text-white">{t("nav.wishlist")}</Link></li>
-            <li><Link href="/cart" className="hover:text-white">{t("nav.cart")}</Link></li>
-            <li><Link href="/track" className="hover:text-white">{t("nav.trackOrder")}</Link></li>
-          </ul>
-        </div>
+        {siteSections(t, { showCnc: cnc.enabled }).filter((sec) => sec.key !== "shop").map((sec) => (
+          <div key={sec.key}>
+            <p className="font-semibold uppercase tracking-wide text-white">{sec.title}</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {sec.items.map((it) => <li key={it.href + it.label}><Link href={it.href} className="hover:text-white">{it.label}</Link></li>)}
+            </ul>
+          </div>
+        ))}
         <div>
           <p className="font-semibold uppercase tracking-wide text-white">{t("footer.help")}</p>
           <ul className="mt-3 space-y-2 text-sm">
-            <li><Link href="/pcb-repair" className="hover:text-white">{t("nav.pcbRepairService")}</Link></li>
-            <li><Link href="/locations" className="hover:text-white">{t("nav.areas")}</Link></li>
+            <li><Link href="/account" className="hover:text-white">{t("account.my")}</Link></li>
+            <li><Link href="/account/orders" className="hover:text-white">{t("account.orders")}</Link></li>
+            <li><Link href="/track" className="hover:text-white">{t("nav.trackOrder")}</Link></li>
             <li><Link href="/quick-order" className="hover:text-white">{t("nav.quickOrder")}</Link></li>
             <li><Link href="/bulk-quote" className="hover:text-white">{t("nav.bulkQuote")}</Link></li>
             <li><Link href="/replacement-finder" className="hover:text-white">{t("nav.finder")}</Link></li>
-            <li><Link href="/fault-codes" className="hover:text-white">{t("nav.faultCodes")}</Link></li>
-            <li><Link href="/electrical-faults" className="hover:text-white">Electrical faults</Link></li>
-            {cnc.enabled && <li><Link href="/cnc-machines" className="hover:text-white">CNC machine comparison</Link></li>}
-            <li><Link href="/repair-guides" className="hover:text-white">{t("nav.repairGuides")}</Link></li>
-            <li><Link href="/pcb-repair-course" className="hover:text-white">{t("nav.repairCourse")}</Link></li>
-            <li><Link href="/pcb-design" className="hover:text-white">{t("nav.pcbDesign")}</Link></li>
-            <li><Link href="/repair-case-studies" className="hover:text-white">{t("nav.caseStudies")}</Link></li>
+            <li><Link href="/locations" className="hover:text-white">{t("nav.areas")}</Link></li>
             <li><Link href="/repair-partners" className="hover:text-white">{t("nav.partners")}</Link></li>
-            <li><Link href="/contact" className="hover:text-white">{t("nav.contact")}</Link></li>
             <li><Link href="/about" className="hover:text-white">{t("nav.about")}</Link></li>
             <li><Link href="/careers" className="hover:text-white">{t("nav.careers")}</Link></li>
             <li><Link href="/shipping-returns" className="hover:text-white">{t("nav.shipping")}</Link></li>
