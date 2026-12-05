@@ -77,7 +77,7 @@ build() {
   install -d -o "$APP_USER" -g "$APP_USER" "$BUILD_DIR"
   as_app "cd '$BUILD_DIR' && { [ -d .git ] || git init -q; } && git fetch -q '$APP_DIR' '$1' && git reset -q --hard FETCH_HEAD && git clean -qfd -e node_modules -e .next" || return 1
   install -m 600 -o "$APP_USER" -g "$APP_USER" "$APP_DIR/.env.local" "$BUILD_DIR/.env.local" 2>/dev/null || true
-  as_app "cd '$BUILD_DIR' && nice -n 15 ionice -c3 npm ci --no-audit --no-fund >/dev/null 2>&1 && NEXT_TELEMETRY_DISABLED=1 nice -n 15 ionice -c3 npm run build >/dev/null 2>&1"
+  as_app "cd '$BUILD_DIR' && timeout 20m nice -n 15 ionice -c3 npm ci --no-audit --no-fund >/dev/null 2>&1 && NEXT_TELEMETRY_DISABLED=1 timeout 75m nice -n 15 ionice -c3 npm run build >/dev/null 2>&1"   # a stuck install/build is stopped, never hangs forever
 }
 swap_in() {   # move the built version into the live folder, keep the old one in the build folder for next time
   as_app "git reset -q --hard $1" || return 1

@@ -450,7 +450,9 @@ def main():
     # ── self-repair: fix what failed (often enough), then check those again ──
     fixed, fix_log, skipped = [], [], []
     failing = [r for r in results if not r["ok"]]
-    if failing and updating_now():
+    # Fixes wait while an update runs – but not forever: after 90 minutes the update is stuck, so repair anyway.
+    stuck_since = state.get("_update_since")
+    if failing and updating_now() and not (stuck_since and now - stuck_since >= 90 * 60):
         skipped.append("a website update is running – no fixes this time")
     elif failing:
         wanted = []
