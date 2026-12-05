@@ -7,6 +7,7 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
+import { VisitorCounter } from "@/components/VisitorCounter";
 import { FaultSearch } from "@/components/FaultSearch";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
@@ -28,6 +29,8 @@ export default async function HomePage() {
       <Suspense fallback={<div className="h-56 animate-pulse rounded-md bg-slate-200 sm:h-72 lg:h-[340px]" />}>
         <Hero />
       </Suspense>
+
+      <VisitorCounter variant="hero" />
 
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
         <QuickFacts />
