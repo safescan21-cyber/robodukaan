@@ -351,6 +351,43 @@ def warn_crash_loop(state):
     return run_
 
 
+def server_snapshot():
+    """Short picture of what the server is busy with – added to every problem/warning email, so the cause of
+    slow pages can be seen without logging in (load, memory, swap, busiest programs, update running or not)."""
+    lines = []
+    try:
+        l1, l5, l15 = os.getloadavg()
+        cpus = os.cpu_count() or 1
+        lines.append(f"Load (1/5/15 min): {l1:.1f} / {l5:.1f} / {l15:.1f} on {cpus} CPU cores"
+                     + ("  ← overloaded" if l5 > cpus * 1.5 else ""))
+    except OSError:
+        pass
+    try:
+        info = {}
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            info[k] = int(v.split()[0]) // 1024
+        lines.append(f"Memory: {info.get('MemAvailable', 0)} MB free of {info.get('MemTotal', 0)} MB · swap used "
+                     f"{info.get('SwapTotal', 0) - info.get('SwapFree', 0)} MB of {info.get('SwapTotal', 0)} MB")
+    except OSError:
+        pass
+    lines.append("Website update running: " + ("yes" if updating_now() else "no"))
+    for key, title in (("%cpu", "Busiest programs (CPU)"), ("rss", "Biggest programs (memory)")):
+        try:
+            out = subprocess.run(["ps", "-eo", "pid,%cpu,rss,etime,comm,args", f"--sort=-{key}"],
+                                 capture_output=True, text=True, timeout=15).stdout
+        except Exception:
+            out = ""
+        if out:
+            rows = []
+            for l in out.splitlines()[1:7]:
+                f = l.split(None, 5)
+                if len(f) >= 5:
+                    rows.append(f"  {f[4][:18]:<18} CPU {f[1]:>5}%  RAM {int(f[2]) // 1024:>5} MB  running {f[3]}  {(f[5] if len(f) > 5 else '')[:70]}")
+            lines.append(title + ":\n" + "\n".join(rows))
+    return "\n".join(lines)
+
+
 # (name, check, preventive fix or None)
 WARNINGS = [
     ("Early warning: disk space", warn_disk, "disk"),
@@ -532,6 +569,7 @@ def main():
         state[w["name"]] = s
 
     ts = now_ist()
+    snap = server_snapshot() if (newly_bad or still_bad or new_warns) else ""
     json.dump({"checked_at": ts, "results": results + warn_rows, "fixes": state.get("_fixlog", [])[:20]}, open(STATUS, "w"), indent=1)
     os.chmod(STATUS, 0o644)
     json.dump(state, open(STATE, "w"))
@@ -548,12 +586,14 @@ def main():
                 + (f"Automatic fixes tried:\n{did}\n\n" if did else "")
                 + (f"Not tried: {'; '.join(skipped)}\n\n" if skipped else "")
                 + f"All checks:\n{fmt(results, '•')}\n\n"
+                + f"Server right now:\n{snap}\n\n"
                 "Open Admin → Site health, or send these details for help.")
         send_mail(f"⚠️ PCBDukaan problem: {', '.join(r['name'] for r in rows)[:120]}", body)
     if new_warns:
         send_mail(f"⏳ PCBDukaan early warning: {', '.join(w['name'].replace('Early warning: ', '') for w in new_warns)[:110]}",
                   f"Nothing is broken yet, but this may cause a problem soon ({ts}):\n\n{fmt(new_warns, '⚠')}\n\n"
                   + (f"Automatic prevention tried:\n{did}\n\n" if did else "")
+                  + f"Server right now:\n{snap}\n\n"
                   + "You get this at most once a day while it lasts.")
     if recovered:
         send_mail(f"✓ PCBDukaan recovered: {', '.join(r['name'] for r in recovered)[:120]}",
