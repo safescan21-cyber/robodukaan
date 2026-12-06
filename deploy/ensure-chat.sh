@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the small local AI model behind the website chat, once:
 # Ollama (https://ollama.com) + Qwen 2.5 1.5B. Runs from auto-update.sh as root.
-# It is limited to 1.5 CPU cores and 3 GB RAM so other sites on this server stay fast.
+# Limited to 3 GB RAM here; its CPU limit and priority are set by ensure-priority.sh (below the shop).
 # To turn the AI off:  touch /etc/robodukaan/chat-disabled  (the chat then answers with plain product search)
 set -euo pipefail
 # Background services start without HOME; the ollama command needs it.

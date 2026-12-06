@@ -53,6 +53,9 @@ install -d -m 700 -o "$APP_USER" -g "$APP_USER" /var/lib/robodukaan-settings
 # undone automatically if anything fails; does nothing once applied.
 [ -f "$APP_DIR/deploy/ensure-performance.sh" ] && bash "$APP_DIR/deploy/ensure-performance.sh" || true
 
+# CPU priorities: the shop first, AI chat / updates / reports after it (a small 2-core server).
+[ -f "$APP_DIR/deploy/ensure-priority.sh" ] && bash "$APP_DIR/deploy/ensure-priority.sh" || true
+
 # SSL certificates renew by themselves (timer + nginx reload + weekly test renewal), for every site here.
 [ -f "$APP_DIR/deploy/ensure-ssl-renew.sh" ] && bash "$APP_DIR/deploy/ensure-ssl-renew.sh" || true
 
