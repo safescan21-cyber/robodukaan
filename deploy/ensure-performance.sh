@@ -7,7 +7,7 @@
 #     "stale while updating", so 2000 visitors cost about one page build per minute
 #   - connections to the website process are reused (keepalive); more connections allowed in total
 set -uo pipefail
-VERSION=4
+VERSION=5
 MARK=/etc/robodukaan/performance.version
 SITE=/etc/nginx/sites-available/robodukaan
 [ "$(id -u)" -eq 0 ] || { echo "Please run as root."; exit 1; }
@@ -113,6 +113,25 @@ location ~* ^/(favicon\.(ico|svg)|icon-[0-9]+\.png|apple-touch-icon\.png|logo[a-
     access_log off;
 }
 # APIs: never cached (logins, orders, payments, chat streaming).
+# Sitemap and robots.txt: ~2,200 links built from the database – kept for an hour and refreshed in the
+# background, so Google and the monitor always get an instant answer (it took up to 8 s when built per visit).
+location ~ ^/(sitemap\.xml|robots\.txt)$ {
+    proxy_pass http://pcbdukaan_app;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_cache pcbdukaan;
+    proxy_cache_methods GET HEAD;
+    proxy_ignore_headers Cache-Control Expires Set-Cookie;
+    proxy_cache_valid 200 1h;
+    proxy_cache_lock on;
+    proxy_cache_background_update on;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    add_header X-Cache $upstream_cache_status always;
+}
 location /api/ {
     proxy_pass http://pcbdukaan_app;
     proxy_http_version 1.1;
