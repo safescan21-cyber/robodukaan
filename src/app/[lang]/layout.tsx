@@ -17,6 +17,7 @@ import { SELLER, STORE } from "@/lib/constants";
 import { I18nProvider } from "@/i18n/client";
 import { LOCALES, LOCALE_TAGS, RTL_LOCALES, isLocale } from "@/i18n/config";
 import { getDictionary, getT } from "@/i18n/server";
+import { getSeoSettings } from "@/lib/data";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -26,6 +27,10 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getT();
+  // Admin → SEO settings: the owner's own English title/description win; other languages keep their translation.
+  const seo = await getSeoSettings();
+  const title = (locale === "en" && seo.title) || t("meta.title");
+  const description = (locale === "en" && seo.description) || t("meta.description");
   return {
     metadataBase: new URL(SITE),
     // Google search shows the PNG/ICO favicon (multiple of 48 px) next to results.
@@ -47,8 +52,11 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [{ url: "/og.png", width: 1200, height: 630, alt: t("meta.ogAlt") }],
     },
     twitter: { card: "summary_large_image" },
-    title: { default: t("meta.title"), template: "%s | PCBDukaan" },
-    description: t("meta.description"),
+    title: { default: title, template: "%s | PCBDukaan" },
+    description,
+    ...(seo.google || seo.bing
+      ? { verification: { ...(seo.google ? { google: seo.google } : {}), ...(seo.bing ? { other: { "msvalidate.01": seo.bing } } : {}) } }
+      : {}),
   };
 }
 

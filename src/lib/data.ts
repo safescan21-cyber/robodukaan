@@ -201,6 +201,15 @@ export async function getRepairExtras(): Promise<import("./repair-extras").Repai
   return mergeExtras((data?.value as Partial<import("./repair-extras").RepairExtras>) ?? null);
 }
 
+export async function getSeoSettings(): Promise<import("./seo-settings").SeoSettings> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { cleanSeo } = await import("./seo-settings");
+  const { data } = await supabase.from("site_content").select("value").eq("key", "seo").maybeSingle();
+  return cleanSeo(data?.value ?? null);
+}
+
 export async function getBusinessLinks(): Promise<import("./business-links").BusinessLinks> {
   "use cache";
   cacheLife("minutes");
