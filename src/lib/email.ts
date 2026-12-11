@@ -5,6 +5,7 @@ import { REPAIR_STATUS_LABEL, SELLER, STORE } from "./constants";
 import { invoiceTotals } from "./invoice";
 import { invoiceFileName, invoicePdf } from "./invoice-pdf";
 import { ORDER_STEPS, type OrderEvent } from "./order-events";
+import { firstName, welcomeNote } from "./welcome-note";
 import type { Job, JobApplication, Order, OrderItem, OrderStatus, PartnerApplication, QuoteRequest, RepairRequest, Vendor, VendorOrderView } from "./types";
 
 // Emails are sent from this server with the SMTP mailbox set in .env.local
@@ -234,22 +235,31 @@ export async function sendCourseEnquiryEmail(e: { name: string; phone: string; e
     isPlainEmail(e.email) ? e.email : undefined);
 }
 
+// Welcome to the PCB family: the opening note is written by the server's AI (lib/welcome-note.ts) or is the
+// plain fallback. Replies go to the shop's own mailbox (ADMIN_EMAIL), so a new customer can simply answer it.
 export async function sendWelcomeEmail(to: string, name: string | null) {
-  return send(
+  const first = firstName(name);
+  const note = await welcomeNote(name);
+  const sent = await send(
     to,
-    "Welcome to PCBDukaan",
+    `Welcome to the PCB family${first ? `, ${first}` : ""}!`,
     layout(
-      `Welcome${name ? `, ${name.split(" ")[0]}` : ""}!`,
-      `<p>Your PCBDukaan account is ready. Here’s what you can do:</p>
+      "Welcome to the PCB family!",
+      `<p>${esc(note.text)}</p>
+<p>Your PCBDukaan account is ready. Here’s what you can do:</p>
 <ul style="padding-left:20px;margin:8px 0">
 <li>Buy industrial control boards, SMPS, drive boards, PLC modules, load cells and power components</li>
 <li>Pay cash on delivery anywhere in India — free shipping on orders of ₹499 or more</li>
 <li>Send us your <b>faulty industrial PCBs</b> for repair — just upload a few photos for a free quote</li>
 <li>Track your orders and repair requests from your account</li></ul>
-<p>Use code <b>WELCOME10</b> for 10% off your first order.</p>`,
+<p>Use code <b>WELCOME10</b> for 10% off your first order.</p>
+<p style="font-size:13px;color:#64748b">Questions? Just reply to this email – it comes straight to our team.</p>`,
       { label: "Start shopping", href: `${SITE}/products` },
     ),
+    adminEmail() || undefined,
   );
+  console.log(`[email] welcome ${sent ? "sent" : "not sent"} (${note.byAi ? "AI note" : "plain note"})`);
+  return sent;
 }
 
 function repairSummary(r: RepairRequest) {
