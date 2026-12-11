@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasCaseStudies } from "@/lib/data";
 import Link from "@/i18n/client";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { RepairForm } from "@/components/RepairForm";
@@ -24,7 +25,7 @@ const STEPS = [
 ];
 
 export default async function PcbRepairPage() {
-  const { t } = await getT();
+  const [{ t }, showCaseStudies] = await Promise.all([getT(), hasCaseStudies()]);
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       <Breadcrumbs items={[{ label: t("nav.pcbRepair") }]} />
@@ -70,7 +71,7 @@ export default async function PcbRepairPage() {
               <li><Link href="/fault-codes" className="text-brand-700 hover:underline">⚠️ {t("nav.faultCodes")}</Link></li>
               <li><Link href="/repair-guides" className="text-brand-700 hover:underline">📘 {t("nav.repairGuides")}</Link></li>
               <li><Link href="/pcb-repair-course" className="text-brand-700 hover:underline">🎓 {t("nav.repairCourse")}</Link></li>
-              <li><Link href="/repair-case-studies" className="text-brand-700 hover:underline">📝 {t("nav.caseStudies")}</Link></li>
+              {showCaseStudies && <li><Link href="/repair-case-studies" className="text-brand-700 hover:underline">📝 {t("nav.caseStudies")}</Link></li>}
               <li><Link href="/track?repair=" className="text-brand-700 hover:underline">📍 {t("track.repairTitle")}</Link></li>
               <li><Link href="/repair-partners" className="text-brand-700 hover:underline">🤝 {t("nav.partners")}</Link></li>
             </ul>

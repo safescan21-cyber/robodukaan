@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "@/i18n/client";
 import { notFound } from "next/navigation";
-import { getCategories } from "@/lib/data";
+import { getShopCategories } from "@/lib/data";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { lang } from "next/root-params";
 import { getT } from "@/i18n/server";
@@ -47,11 +47,11 @@ async function StateContent({ params }: Pick<PageProps<"/[lang]/locations/[state
   const areas = areasIn(s.slug);
   const industries = stateIndustries(s.slug).slice(0, 5);
   const needs = industries.length ? needsFor(industries.slice(0, 3)) : { boards: ["control boards", "SMPS units", "VFD drive boards", "PLC cards"], categories: ALL_CATEGORIES };
-  const categories = await getCategories();
+  const categories = await getShopCategories();
   const industryText = listText(industries.map((i) => INDUSTRY_LABEL[i]));
 
   const faqs = [
-    { q: `Do you deliver to ${s.name}?`, a: `Yes. Orders to ${s.name} are dispatched within 24 hours on working days (for in-stock items) and usually arrive in 2–7 working days by courier, depending on the PIN code. Shipping is free above ₹499 and cash on delivery is available.` },
+    { q: `Do you deliver to ${s.name}?`, a: `Yes. Orders to ${s.name} are dispatched within 24 hours on working days (for in-stock items) and usually arrive in 2–7 working days by courier, depending on the PIN code. Shipping is free on orders of ₹499 or more and cash on delivery is available.` },
     { q: `Can you repair industrial PCBs from ${s.name}?`, a: `Yes. Upload photos of the board on our PCB repair page. We send a free quote, usually within 1–2 working days. Once you approve, courier the board to us; we repair it at component level, test it and ship it back.` },
     { q: "Which boards do you repair?", a: `Commonly ${listText(needs.boards.slice(0, 4))}, plus inverter/UPS cards, SMPS, PLC, HMI, weighing indicators and machine control boards.` },
     { q: "Are prices inclusive of GST?", a: "Prices are shown excluding GST; 18% GST is added at checkout and shown on your order." },

@@ -243,7 +243,7 @@ export async function sendWelcomeEmail(to: string, name: string | null) {
       `<p>Your PCBDukaan account is ready. Here’s what you can do:</p>
 <ul style="padding-left:20px;margin:8px 0">
 <li>Buy industrial control boards, SMPS, drive boards, PLC modules, load cells and power components</li>
-<li>Pay cash on delivery anywhere in India — free shipping above ₹499</li>
+<li>Pay cash on delivery anywhere in India — free shipping on orders of ₹499 or more</li>
 <li>Send us your <b>faulty industrial PCBs</b> for repair — just upload a few photos for a free quote</li>
 <li>Track your orders and repair requests from your account</li></ul>
 <p>Use code <b>WELCOME10</b> for 10% off your first order.</p>`,
@@ -264,6 +264,13 @@ ${r.quote_amount != null ? `<tr><td style="padding:4px 0;color:#64748b">Repair q
 </table>`;
 }
 
+// Customers with an account see their repairs there; guests (no account) track with number + mobile.
+function repairButton(r: RepairRequest) {
+  return r.user_id
+    ? { label: "View your request", href: `${SITE}/account/repairs` }
+    : { label: "Track your repair", href: `${SITE}/track?repair=${encodeURIComponent(r.request_number)}` };
+}
+
 export async function sendRepairReceivedEmails(r: RepairRequest) {
   const results: boolean[] = [];
   if (r.email) {
@@ -274,7 +281,7 @@ export async function sendRepairReceivedEmails(r: RepairRequest) {
         layout(
           "We’ve received your PCB repair request",
           `<p>Hi ${esc(r.name.split(" ")[0])}, thanks for sending your board details and photos. Our technician will review them and send you a repair quote, usually within 1–2 working days.</p>${repairSummary(r)}<p style="font-size:14px">Follow every step of your repair any time: <a href="${SITE}/track?repair=${encodeURIComponent(r.request_number)}">track repair ${esc(r.request_number)}</a> (with your mobile number).</p>`,
-          { label: "View your request", href: `${SITE}/account/repairs` },
+          repairButton(r),
         ),
         adminEmail() || undefined,
       ),
@@ -318,7 +325,7 @@ export async function sendRepairUpdateEmail(r: RepairRequest) {
     layout(
       `Your repair request is now: ${REPAIR_STATUS_LABEL[r.status]}`,
       `<p>Hi ${esc(r.name.split(" ")[0])}, here’s the latest on your PCB repair.</p>${repairSummary(r)}${r.status === "returned" ? await reviewAsk("repair") : ""}${r.admin_notes ? `<p style="padding:12px;background:#fff7ed;border-radius:6px"><b>Message from our technician:</b><br>${esc(r.admin_notes).replace(/\n/g, "<br>")}</p>` : ""}`,
-      { label: "View your request", href: `${SITE}/account/repairs` },
+      repairButton(r),
     ),
     adminEmail() || undefined,
   );

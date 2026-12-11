@@ -28,6 +28,7 @@ export function RepairForm() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [doneBoard, setDoneBoard] = useState(-1);
+  const [doneAsGuest, setDoneAsGuest] = useState(false);
 
   useEffect(() => {
     const urls = files.map((f) => URL.createObjectURL(f));
@@ -49,24 +50,53 @@ export function RepairForm() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!user) return;
     if (files.length === 0) return setError(t("repair.needPhoto"));
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
     const supabase = getSupabase();
     const paths: string[] = [];
+    // Logged-in customers upload into their own folder; visitors without an account into guest/
+    // (they can add files there but not read or delete them – see update 032).
+    const folder = user ? user.id : "guest";
     try {
       for (let i = 0; i < files.length; i++) {
         setProgress(t("repair.uploading", { n: i + 1, total: files.length }));
         const file = files[i];
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        const path = `${user.id}/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const path = `${folder}/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
         const { error } = await supabase.storage.from("pcb-repairs").upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw new Error(error.message);
         paths.push(path);
       }
       setProgress(t("repair.sending"));
+      if (!user) {
+        const res = await fetch("/api/repair/guest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: String(f.get("name")).trim(),
+            phone: String(f.get("phone")).trim(),
+            email: String(f.get("email")).trim(),
+            board_type: String(f.get("board_type")),
+            device: String(f.get("device")).trim(),
+            problem: String(f.get("problem")).trim(),
+            quantity: Number(f.get("quantity")) || 1,
+            photos: paths,
+            urgent: f.get("urgent") === "on",
+            wants_exchange: f.get("wants_exchange") === "on",
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        // On failure the guest's uploads stay in the private guest/ folder (guests can't delete files).
+        if (!res.ok || !json.request_number) throw new Error(json.error || t("common.error"));
+        setDoneBoard(BOARD_TYPES.indexOf(String(f.get("board_type"))));
+        setDoneAsGuest(true);
+        setDone(json.request_number);
+        setBusy(false);
+        setProgress(null);
+        return;
+      }
       const { data, error } = await supabase
         .from("repair_requests")
         .insert({
@@ -88,9 +118,10 @@ export function RepairForm() {
       if (error) throw new Error(error.message);
       await postAsUser("/api/email/repair", { requestId: data.id, kind: "received" });
       setDoneBoard(BOARD_TYPES.indexOf(String(f.get("board_type"))));
+      setDoneAsGuest(false);
       setDone(data.request_number);
     } catch (err) {
-      if (paths.length) await supabase.storage.from("pcb-repairs").remove(paths);
+      if (user && paths.length) await supabase.storage.from("pcb-repairs").remove(paths);
       setError(err instanceof Error ? err.message : t("common.error"));
     }
     setBusy(false);
@@ -98,20 +129,6 @@ export function RepairForm() {
   }
 
   if (!ready) return <div className="h-64 animate-pulse rounded-md bg-slate-100" />;
-
-  if (!user) {
-    return (
-      <div className="rounded-md bg-white p-8 text-center ring-1 ring-slate-200">
-        <p className="text-4xl" aria-hidden="true">🔒</p>
-        <h3 className="mt-3 text-lg font-bold">{t("repair.loginTitle")}</h3>
-        <p className="mt-1 text-sm text-slate-600">{t("repair.loginText")}</p>
-        <div className="mt-5 flex justify-center gap-3">
-          <Link href="/login?next=/pcb-repair" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("auth.login")}</Link>
-          <Link href="/register" className="rounded-md px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-600 hover:bg-brand-50">{t("auth.createAccount")}</Link>
-        </div>
-      </div>
-    );
-  }
 
   if (done) {
     return (
@@ -128,7 +145,9 @@ export function RepairForm() {
           </p>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/account/repairs" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("repair.trackMine")}</Link>
+          {doneAsGuest
+            ? <Link href={`/track?repair=${encodeURIComponent(done)}`} className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("repair.trackThis")}</Link>
+            : <Link href="/account/repairs" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("repair.trackMine")}</Link>}
           <button onClick={() => { setDone(null); setFiles([]); }} className="rounded-md px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-600 hover:bg-brand-50">{t("repair.another")}</button>
         </div>
       </div>
@@ -137,10 +156,16 @@ export function RepairForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5 rounded-md bg-white p-5 ring-1 ring-slate-200 sm:p-6">
+      {!user && (
+        <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          {t("repair.guestNote")}{" "}
+          <Link href="/login?next=/pcb-repair" className="font-semibold text-brand-700 underline">{t("repair.guestLogin")}</Link>
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">{t("form.yourName")} *<input name="name" required minLength={2} defaultValue={profile?.full_name ?? ""} className={field} /></label>
         <label className="text-sm font-medium">{t("form.mobileWhatsapp")} *<input name="phone" required type="tel" pattern="(\+?91)?[6-9][0-9]{9}" defaultValue={profile?.phone ?? ""} className={field} /></label>
-        <label className="text-sm font-medium sm:col-span-2">{t("repair.emailForQuote")}<input name="email" type="email" defaultValue={user.email ?? ""} className={field} /></label>
+        <label className="text-sm font-medium sm:col-span-2">{t("repair.emailForQuote")}<input name="email" type="email" defaultValue={user?.email ?? ""} className={field} /></label>
         <label className="text-sm font-medium">{t("repair.boardType")} *
           <select name="board_type" required defaultValue="" className={field}>
             <option value="" disabled>{t("common.select")}</option>

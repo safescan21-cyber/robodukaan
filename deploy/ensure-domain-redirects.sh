@@ -4,7 +4,7 @@
 # then creates the nginx redirect + certificate once. Email (MX records) is not touched.
 set -uo pipefail
 TARGET="https://pcbdukaan.com"
-DOMAINS="${REDIRECT_DOMAINS:-pcbdukaan.in}"
+DOMAINS="${REDIRECT_DOMAINS:-pcbdukaan.in pcbdukan.com}"
 LOG=/var/log/robodukaan-update.log
 log() { echo "$(date '+%F %T') [redirect] $*" >> "$LOG"; }
 command -v nginx >/dev/null || exit 0

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "@/i18n/client";
 import { InfoPage } from "@/components/InfoPage";
 import { STORE } from "@/lib/constants";
 import { getT, alternatesFor } from "@/i18n/server";
@@ -18,6 +19,11 @@ export default async function ContactPage() {
         {tel && <a href={`tel:${tel}`} className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">📞</p><p className="font-semibold">{t("contact.call")}</p><p dir="ltr">{STORE.phone}</p></a>}
         {tel && <a href={`https://wa.me/${tel.replace("+", "")}`} target="_blank" rel="noopener noreferrer" className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">💬</p><p className="font-semibold">WhatsApp</p><p>{t("contact.chat")}</p></a>}
         <a href={`mailto:${STORE.email}`} className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">✉️</p><p className="font-semibold">{t("form.email")}</p><p dir="ltr">{STORE.email}</p></a>
+      </div>
+      {/* Forms that reach us without email or phone – both work without an account. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link href="/pcb-repair#repair-form" className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">🔧</p><p className="font-semibold">{t("contact.repair")}</p><p>{t("contact.repairText")}</p></Link>
+        <Link href="/bulk-quote" className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">💼</p><p className="font-semibold">{t("contact.quote")}</p><p>{t("contact.quoteText")}</p></Link>
       </div>
       <p>{t("contact.hours")}</p>
     </InfoPage>

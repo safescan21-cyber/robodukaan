@@ -44,6 +44,14 @@ const nextConfig: NextConfig = {
         destination: "https://pcbdukaan.com/:path*",
         permanent: true,
       },
+      // The spelling domain pcbdukan.com (one "a"): permanent redirect too, if it ever reaches the app.
+      // (deploy/ensure-domain-redirects.sh sets up the nginx redirect once its DNS points to this server.)
+      ...["pcbdukan.com", "www.pcbdukan.com"].map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: "https://pcbdukaan.com/:path*",
+        permanent: true,
+      })),
       // /en/products → /products (one address per page)
       { source: "/en", destination: "/", permanent: true },
       { source: "/en/:path*", destination: "/:path*", permanent: true },

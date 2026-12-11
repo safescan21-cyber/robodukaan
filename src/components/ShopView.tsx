@@ -1,5 +1,5 @@
 import Link from "@/i18n/client";
-import { getCategories, getBrands, getProducts, type ProductQuery, type ProductSort } from "@/lib/data";
+import { getShopCategories, getBrands, getProducts, type ProductQuery, type ProductSort } from "@/lib/data";
 import { ProductGrid } from "./ProductCard";
 import { SortSelect } from "./SortSelect";
 import { CategoryIcon } from "./CategoryIcon";
@@ -66,7 +66,7 @@ export async function ShopView({
   query: ProductQuery;
   fixedCategory?: boolean;
 }) {
-  const [{ products, total }, categories, brands] = await Promise.all([getProducts(query), getCategories(), getBrands(query.category)]);
+  const [{ products, total }, categories, brands] = await Promise.all([getProducts(query), getShopCategories(), getBrands(query.category)]);
   const page = query.page ?? 1;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;

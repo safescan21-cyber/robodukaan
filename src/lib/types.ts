@@ -191,7 +191,7 @@ export type RepairStatus =
 export type RepairRequest = {
   id: string;
   request_number: string;
-  user_id: string;
+  user_id: string | null; // null = sent without an account (update 032)
   name: string;
   phone: string;
   email: string | null;

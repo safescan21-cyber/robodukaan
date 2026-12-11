@@ -39,6 +39,25 @@ export async function getCategories(): Promise<Category[]> {
   return data ?? [];
 }
 
+// Categories that have at least one product on sale – used for menus, the home page, the shop filter
+// and the sitemap, so visitors never land on an empty "No products found" category.
+// The category pages themselves still work (getCategory uses the full list).
+export async function getShopCategories(): Promise<Category[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const categories = await getCategories();
+  // One tiny query per category ("is there at least one?") – correct however many products there are.
+  const checks = await Promise.all(
+    categories.map((c) => supabase.from("products").select("id").eq("category_id", c.id).eq("is_active", true).limit(1)),
+  );
+  if (checks.some((r) => r.error)) {
+    logError("getShopCategories", checks.find((r) => r.error)!.error);
+    return categories; // can't tell which are empty – show all rather than none
+  }
+  return categories.filter((_, i) => (checks[i].data ?? []).length > 0);
+}
+
 export async function getCategory(slug: string): Promise<Category | null> {
   const categories = await getCategories();
   return categories.find((c) => c.slug === slug) ?? null;
@@ -330,6 +349,11 @@ export async function getCaseStudies(serviceSlug?: string): Promise<CaseStudy[]>
   const { data, error } = await request;
   if (error && !/case_studies/.test(error.message)) logError("getCaseStudies", error);
   return (data as CaseStudy[]) ?? [];
+}
+
+// True when at least one case study is published – links to /repair-case-studies are hidden until then.
+export async function hasCaseStudies(): Promise<boolean> {
+  return (await getCaseStudies()).length > 0;
 }
 
 export async function getCaseStudy(slug: string): Promise<CaseStudy | null> {
