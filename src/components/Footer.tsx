@@ -1,14 +1,15 @@
 import Link from "@/i18n/client";
-import { getBusinessLinks, getCategories, getCncSettings } from "@/lib/data";
+import { getBusinessLinks, getShopCategories, getCncSettings, hasCaseStudies } from "@/lib/data";
 import { BUSINESS_SITES } from "@/lib/business-links";
 import { JsonLd } from "./JsonLd";
 import { siteSections } from "@/lib/site-sections";
 import { STORE } from "@/lib/constants";
 import { Logo } from "./Logo";
+import { VisitorCounter } from "./VisitorCounter";
 import { getT } from "@/i18n/server";
 
 export async function Footer() {
-  const [categories, links, cnc] = await Promise.all([getCategories(), getBusinessLinks(), getCncSettings()]);
+  const [categories, links, cnc, showCaseStudies] = await Promise.all([getShopCategories(), getBusinessLinks(), getCncSettings(), hasCaseStudies()]);
   const { t } = await getT();
   const profiles = BUSINESS_SITES.filter((x) => links[x.key]).map((x) => ({ label: x.label, href: links[x.key]! }));
   const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
@@ -50,7 +51,7 @@ export async function Footer() {
             ))}
           </ul>
         </div>
-        {siteSections(t, { showCnc: cnc.enabled }).filter((sec) => sec.key !== "shop").map((sec) => (
+        {siteSections(t, { showCnc: cnc.enabled, showCaseStudies }).filter((sec) => sec.key !== "shop").map((sec) => (
           <div key={sec.key}>
             <p className="font-semibold uppercase tracking-wide text-white">{sec.title}</p>
             <ul className="mt-3 space-y-2 text-sm">
@@ -83,6 +84,8 @@ export async function Footer() {
           {profiles.map((p, i) => <span key={p.href}>{i ? " · " : ""}<a href={p.href} target="_blank" rel="noopener me" className="hover:text-white">{p.label}</a></span>)}
         </div>
       )}
+      {/* On phones the visitor counter lives here instead of the crowded top bar. */}
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:hidden"><VisitorCounter variant="footer" /></div>
       <div className="border-t border-white/10 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 text-xs">
           <p className="flex flex-wrap items-center gap-3">

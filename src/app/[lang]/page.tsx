@@ -1,6 +1,6 @@
 import Link from "@/i18n/client";
 import { Suspense } from "react";
-import { getBanners, getCategories, getProductRow } from "@/lib/data";
+import { getBanners, getCategories, getShopCategories, getProductRow } from "@/lib/data";
 import { ProductGridSkeleton, ProductRow, SectionHeading } from "@/components/ProductCard";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { HeroSlider } from "@/components/HeroSlider";
@@ -8,7 +8,7 @@ import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
 import { siteSections } from "@/lib/site-sections";
-import { getCncSettings } from "@/lib/data";
+import { getCncSettings, hasCaseStudies } from "@/lib/data";
 import { FaultSearch } from "@/components/FaultSearch";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
@@ -174,8 +174,8 @@ function FixHub() {
 
 async function Categories() {
   const { t } = await getT();
-  const categories = await getCategories();
-  if (categories.length === 0) return <SetupNotice />;
+  const [all, categories] = await Promise.all([getCategories(), getShopCategories()]);
+  if (all.length === 0) return <SetupNotice />;
   return (
     <section>
       <SectionHeading title={t("home.shopByCategory")} href="/products" />
@@ -228,7 +228,7 @@ async function Row({
 // The site's three parts as big cards: Shop, Repair & Support, Learn & Fix.
 async function SectionPillars() {
   const { t } = await getT();
-  const cnc = await getCncSettings();
+  const [cnc, showCaseStudies] = await Promise.all([getCncSettings(), hasCaseStudies()]);
   const tone: Record<string, [string, string]> = {
     shop: ["from-brand-600 to-brand-800", "bg-brand-50 text-brand-700"],
     support: ["from-accent-500 to-orange-700", "bg-orange-50 text-accent-700"],
@@ -236,7 +236,7 @@ async function SectionPillars() {
   };
   return (
     <section aria-label="What you can do on PCBDukaan" className="grid gap-4 lg:grid-cols-3">
-      {siteSections(t, { showCnc: cnc.enabled }).map((sec) => (
+      {siteSections(t, { showCnc: cnc.enabled, showCaseStudies }).map((sec) => (
         <div key={sec.key} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className={`bg-gradient-to-br p-5 text-white ${tone[sec.key][0]}`}>
             <p className="text-3xl" aria-hidden="true">{sec.icon}</p>

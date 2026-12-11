@@ -6,11 +6,16 @@ import { getCaseStudies } from "@/lib/data";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: "Industrial PCB repair case studies",
-  description: "Real repair jobs from PCBDukaan: the fault, what we found, what we replaced and the result – VFD drives, SMPS, PLCs, servo drives and machine boards.",
-  alternates: { canonical: "/repair-case-studies" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Until the first case study is published the page only says "coming soon": keep it out of Google.
+  const empty = (await getCaseStudies()).length === 0;
+  return {
+    title: "Industrial PCB repair case studies",
+    description: "Real repair jobs from PCBDukaan: the fault, what we found, what we replaced and the result – VFD drives, SMPS, PLCs, servo drives and machine boards.",
+    alternates: { canonical: "/repair-case-studies" },
+    ...(empty ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 export default function CaseStudiesPage() {
   return (

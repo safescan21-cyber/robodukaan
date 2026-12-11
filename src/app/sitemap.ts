@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllProductLinks, getCategories, getOpenJobs, getCaseStudies, getCncSettings } from "@/lib/data";
+import { getAllProductLinks, getShopCategories, getOpenJobs, getCaseStudies, getCncSettings } from "@/lib/data";
 import { AREAS, STATES, isFeaturedArea } from "@/lib/locations";
 import { REPAIR_GUIDES } from "@/lib/repair-guides";
 import { DRIVE_BRANDS, codeSlug } from "@/lib/fault-codes";
@@ -20,8 +20,8 @@ function langs(path: string) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, products, jobs, cases, cnc] = await Promise.all([getCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings()]);
-  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", "/repair-case-studies", "/repair-guides", "/pcb-repair-course"].map((p) => ({
+  const [categories, products, jobs, cases, cnc] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings()]);
+  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course"].map((p) => ({
     url: `${SITE}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : p === "/pcb-repair" || p === "/products" ? 0.9 : 0.4,

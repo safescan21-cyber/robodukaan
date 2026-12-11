@@ -70,7 +70,7 @@ async function CategoryGuide({ slug, name }: { slug: string; name: string }) {
     <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: guide.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
     {guide.types?.length ? (
       <section className="mt-10 rounded-md bg-white p-6 ring-1 ring-slate-200">
-        <h2 className="text-xl font-bold">Types of {name.toLowerCase()} and where they&apos;re used</h2>
+        <h2 className="text-xl font-bold">Types of {lowerWords(name)} and where they&apos;re used</h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <tbody className="divide-y divide-slate-100">
@@ -106,4 +106,10 @@ async function CategoryGuide({ slug, name }: { slug: string; name: string }) {
     <ExpertBox path={`/category/${slug}`} className="mt-6" />
     </>
   );
+}
+
+// "Semiconductors & ICs" → "semiconductors & ICs": lower-case ordinary words only, so short forms
+// like ICs, PLC, SMPS or IoT keep their capitals.
+function lowerWords(name: string) {
+  return name.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase());
 }

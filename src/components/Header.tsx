@@ -1,5 +1,5 @@
 import Link from "@/i18n/client";
-import { getCategories, getCncSettings } from "@/lib/data";
+import { getShopCategories, getCncSettings, hasCaseStudies } from "@/lib/data";
 import { FREE_SHIPPING_FROM, formatINR } from "@/lib/format";
 import { STORE } from "@/lib/constants";
 import { HeaderActions } from "./HeaderActions";
@@ -15,18 +15,21 @@ import { getT } from "@/i18n/server";
 import { localizePath } from "@/i18n/config";
 
 export async function Header() {
-  const [categories, cnc] = await Promise.all([getCategories(), getCncSettings()]);
+  const [categories, cnc, showCaseStudies] = await Promise.all([getShopCategories(), getCncSettings(), hasCaseStudies()]);
   const { t, locale } = await getT();
   return (
     <header className="relative z-40">
       {/* Top strip */}
       <div className="bg-slate-900 text-xs text-slate-300">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">
-          <p className="min-w-0 truncate">
+          {/* On phones the text may wrap to two lines instead of being cut off. */}
+          <p className="min-w-0 leading-snug sm:truncate">
             {t("header.strip", { amount: formatINR(FREE_SHIPPING_FROM) })}
           </p>
           <div className="flex shrink-0 items-center gap-4">
-            <VisitorCounter />
+            {/* Visitor counter only from tablet width up: on phones it pushed the delivery text off screen
+                (on phones it's shown in the footer instead). */}
+            <span className="hidden sm:inline-flex"><VisitorCounter /></span>
             <LanguageSwitcher />
             <Link href="/track" className="hidden hover:text-white sm:inline">{t("nav.trackOrder")}</Link>
             {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="hidden hover:text-white sm:inline">📞 {STORE.phone}</a>}
@@ -37,7 +40,7 @@ export async function Header() {
       {/* Main row */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-3 px-3 py-3 sm:gap-x-4 sm:px-4 lg:flex-nowrap lg:gap-8">
-          <MobileMenu categories={categories} showCnc={cnc.enabled} />
+          <MobileMenu categories={categories} showCnc={cnc.enabled} showCaseStudies={showCaseStudies} />
           <Logo />
           <form action={localizePath("/products", locale)} method="get" role="search" className="order-last flex w-full lg:order-none lg:flex-1">
             <label htmlFor="search-category" className="sr-only">{t("search.category")}</label>
@@ -70,7 +73,7 @@ export async function Header() {
         <div className="mx-auto flex max-w-7xl items-stretch px-4">
           <CategoryMenu categories={categories} />
           {/* Three parts of the site – Shop, Repair & Support, Learn & Fix – plus Contact. */}
-          <NavSections sections={siteSections(t, { showCnc: cnc.enabled })} />
+          <NavSections sections={siteSections(t, { showCnc: cnc.enabled, showCaseStudies })} />
           <Link href="/contact" className="flex items-center whitespace-nowrap px-4 py-3 text-sm font-medium hover:bg-white/10">{t("nav.contact")}</Link>
           <Link href="/pcb-repair" className="ml-auto flex items-center gap-1 whitespace-nowrap bg-accent-500 px-4 text-sm font-semibold hover:bg-accent-600">
             🔧 {t("nav.pcbRepair")}

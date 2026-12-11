@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/i18n/client";
 import { Suspense } from "react";
-import { getAllProductLinks, getCategories, getOpenJobs } from "@/lib/data";
+import { getAllProductLinks, getShopCategories, getOpenJobs } from "@/lib/data";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { STATES, areasIn } from "@/lib/locations";
@@ -86,7 +86,7 @@ export default async function SiteMapPage() {
 }
 
 async function CatalogAndJobs() {
-  const [categories, products, jobs] = await Promise.all([getCategories(), getAllProductLinks(), getOpenJobs()]);
+  const [categories, products, jobs] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs()]);
   const { t } = await getT();
   return (
     <>

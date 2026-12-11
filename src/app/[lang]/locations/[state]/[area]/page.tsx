@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "@/i18n/client";
 import { notFound } from "next/navigation";
-import { getCategories } from "@/lib/data";
+import { getShopCategories } from "@/lib/data";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { lang } from "next/root-params";
 import { getT } from "@/i18n/server";
@@ -46,14 +46,14 @@ async function AreaContent({ params }: Pick<PageProps<"/[lang]/locations/[state]
   const x = getArea(state, area);
   const s = getState(state);
   if (!x || !s) notFound();
-  const categories = await getCategories();
+  const categories = await getShopCategories();
   const needs = needsFor(x.industries);
   const industryText = listText(x.industries.map((i) => INDUSTRY_LABEL[i]));
   const nearby = areasIn(s.slug).filter((o) => o.slug !== x.slug);
   const sameCity = nearby.filter((o) => o.city === x.city);
 
   const faqs = [
-    { q: `Do you deliver to ${x.name}?`, a: `Yes. We ship to ${x.name} in ${x.city} by courier. In-stock items are dispatched within 24 hours on working days and usually arrive in 2–7 working days. Free shipping above ₹499; cash on delivery available.` },
+    { q: `Do you deliver to ${x.name}?`, a: `Yes. We ship to ${x.name} in ${x.city} by courier. In-stock items are dispatched within 24 hours on working days and usually arrive in 2–7 working days. Free shipping on orders of ₹499 or more; cash on delivery available.` },
     { q: `Which boards do factories in ${x.name} send us?`, a: `Mostly ${listText(needs.boards.slice(0, 4))} — typical of the ${industryText} units in the area — as well as inverter/UPS cards, SMPS and HMI panels.` },
     { q: "How does PCB repair work?", a: "Upload photos of the faulty board and describe the problem. We email a free quote, usually within 1–2 working days. After you approve, courier the board to us; we repair it at component level, test it and ship it back with a repair warranty." },
     { q: "Can I order replacement parts?", a: "Yes — SMPS units, IGBT and MOSFET power components, relays, sensors, PLC I/O modules and more are available online. Log in to order; prices exclude 18% GST, which is added at checkout." },
