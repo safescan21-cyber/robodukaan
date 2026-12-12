@@ -18,6 +18,13 @@
   --color-accent-600: #e0640d;
   --color-accent-700: #c2410c; /* orange text on white/light backgrounds (contrast 5.2:1) */
 
+  /* Bhagwa (saffron) – used by the site header */
+  --color-bhagwa-500: #ff9933;
+  --color-bhagwa-600: #e8740c;
+  --color-bhagwa-700: #b14d07; /* white text on it: 5.3:1 */
+  --color-bhagwa-800: #8a3a06;
+  --color-bhagwa-900: #5a2406; /* text on bhagwa-500: 6.4:1 */
+
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
 }
 

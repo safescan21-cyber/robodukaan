@@ -22,9 +22,9 @@ export async function Logo({ light = false }: { light?: boolean }) {
       </svg>
       <span className="leading-none">
         <span className={`block text-lg font-extrabold tracking-tight sm:text-xl ${light ? "text-white" : "text-brand-800"}`}>
-          PCB<span className={light ? "text-accent-500" : "text-accent-700"}>Dukaan</span>
+          PCB<span className={light ? "text-accent-500" : "text-white [text-shadow:0_1px_0_rgb(90_36_6/0.5)]"}>Dukaan</span>
         </span>
-        <span className={`hidden text-[10px] font-medium uppercase tracking-[0.18em] sm:block ${light ? "text-slate-400" : "text-slate-500"}`}>
+        <span className={`hidden text-[10px] font-medium uppercase tracking-[0.18em] sm:block ${light ? "text-slate-400" : "text-bhagwa-900"}`}>
           {t("logo.tagline")}
         </span>
       </span>

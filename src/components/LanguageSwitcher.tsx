@@ -7,7 +7,7 @@ import { LOCALES, LOCALE_NAMES, localizePath, type Locale } from "@/i18n/config"
 export function LanguageSwitcher() {
   const { locale, t } = useI18n();
   return (
-    <label className="flex items-center gap-1 text-slate-300">
+    <label className="flex items-center gap-1 text-orange-50">
       <span aria-hidden="true">🌐</span>
       <span className="sr-only">{t("lang.label")}</span>
       <select
@@ -21,7 +21,7 @@ export function LanguageSwitcher() {
           }
           window.location.href = localizePath(window.location.pathname, next) + window.location.search;
         }}
-        className="cursor-pointer rounded bg-slate-800 px-1.5 py-0.5 text-xs text-white outline-none ring-1 ring-slate-600 focus:ring-accent-500"
+        className="cursor-pointer rounded bg-bhagwa-900 px-1.5 py-0.5 text-xs text-white outline-none ring-1 ring-white/30 focus:ring-white"
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>
