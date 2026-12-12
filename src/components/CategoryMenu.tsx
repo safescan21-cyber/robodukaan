@@ -26,7 +26,7 @@ export function CategoryMenu({ categories }: { categories: Category[] }) {
         onClick={() => setOpen((o) => !o)}
         onMouseEnter={() => setOpen(true)}
         aria-expanded={open}
-        className="flex h-full w-64 items-center gap-3 bg-brand-900 px-4 py-3 text-sm font-semibold"
+        className="flex h-full w-64 items-center gap-3 bg-bhagwa-800 px-4 py-3 text-sm font-semibold"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />

@@ -69,7 +69,7 @@ export function SearchBox({ placeholder, label }: { placeholder: string; label: 
         aria-expanded={!!show}
         aria-controls={listId}
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-        className="w-full rounded-l-md border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-brand-600 md:rounded-none"
+        className="w-full rounded-l-md border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-600 md:rounded-none"
       />
       {show && (
         <div id={listId} role="listbox" className="absolute inset-x-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-md bg-white py-1 text-sm shadow-xl ring-1 ring-slate-200">

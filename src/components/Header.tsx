@@ -20,7 +20,7 @@ export async function Header() {
   return (
     <header className="relative z-40">
       {/* Top strip */}
-      <div className="bg-slate-900 text-xs text-slate-300">
+      <div className="bg-bhagwa-800 text-xs text-orange-50">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">
           {/* On phones the text may wrap to two lines instead of being cut off. */}
           <p className="min-w-0 leading-snug sm:truncate">
@@ -38,7 +38,7 @@ export async function Header() {
       </div>
 
       {/* Main row */}
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-bhagwa-600 bg-bhagwa-500">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-3 px-3 py-3 sm:gap-x-4 sm:px-4 lg:flex-nowrap lg:gap-8">
           <MobileMenu categories={categories} showCnc={cnc.enabled} showCaseStudies={showCaseStudies} />
           <Logo />
@@ -56,7 +56,7 @@ export async function Header() {
               ))}
             </select>
             <SearchBox placeholder={t("search.placeholder")} label={t("search.label")} />
-            <button type="submit" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-r-md rtl:rounded-l-md rtl:rounded-r-none bg-accent-500 px-5 text-sm font-semibold text-white hover:bg-accent-600" aria-label={t("search.button")}>
+            <button type="submit" className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-r-md rtl:rounded-l-md rtl:rounded-r-none bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-900" aria-label={t("search.button")}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path strokeLinecap="round" d="m20 20-3.5-3.5" />
@@ -69,13 +69,13 @@ export async function Header() {
       </div>
 
       {/* Category nav bar */}
-      <nav className="hidden bg-brand-700 text-white lg:block" aria-label={t("nav.main")}>
+      <nav className="hidden bg-bhagwa-700 text-white lg:block" aria-label={t("nav.main")}>
         <div className="mx-auto flex max-w-7xl items-stretch px-4">
           <CategoryMenu categories={categories} />
           {/* Three parts of the site – Shop, Repair & Support, Learn & Fix – plus Contact. */}
           <NavSections sections={siteSections(t, { showCnc: cnc.enabled, showCaseStudies })} />
           <Link href="/contact" className="flex items-center whitespace-nowrap px-4 py-3 text-sm font-medium hover:bg-white/10">{t("nav.contact")}</Link>
-          <Link href="/pcb-repair" className="ml-auto flex items-center gap-1 whitespace-nowrap bg-accent-500 px-4 text-sm font-semibold hover:bg-accent-600">
+          <Link href="/pcb-repair" className="ml-auto flex items-center gap-1 whitespace-nowrap bg-brand-800 px-4 text-sm font-semibold hover:bg-brand-900">
             🔧 {t("nav.pcbRepair")}
           </Link>
         </div>
