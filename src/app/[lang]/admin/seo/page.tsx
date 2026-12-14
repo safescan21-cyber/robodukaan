@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 import { adminButton, adminField, revalidateCatalog } from "@/lib/admin";
-import { SEO_LIMITS, cleanSeo, verificationCode, type SeoSettings } from "@/lib/seo-settings";
+import { DEFAULT_GTM, SEO_LIMITS, cleanSeo, gtmId, verificationCode, type SeoSettings } from "@/lib/seo-settings";
 
 const DEFAULT_TITLE = "PCBDukaan – Industrial Spare Parts Shop & PCB Repair India";
 const DEFAULT_DESC = "Buy industrial PCBs, SMPS, VFD drive boards, PLC modules and sensors with GST invoice and COD. Component-level PCB repair and 900+ drive & PLC error codes.";
@@ -26,7 +26,8 @@ export default function SeoAdmin() {
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const raw = { title, description: desc, google: String(f.get("google") ?? ""), bing: String(f.get("bing") ?? "") };
+    const raw = { title, description: desc, google: String(f.get("google") ?? ""), bing: String(f.get("bing") ?? ""), gtm: String(f.get("gtm") ?? "") };
+    if (raw.gtm.trim() && !gtmId(raw.gtm)) return setMsg({ ok: false, text: "Tag Manager id not recognised – it looks like GTM-XXXXXXX (or type off)." });
     if (raw.google.trim() && !verificationCode(raw.google)) return setMsg({ ok: false, text: "Google code not recognised – paste the code or the whole <meta …> tag from Search Console." });
     if (raw.bing.trim() && !verificationCode(raw.bing)) return setMsg({ ok: false, text: "Bing code not recognised – paste the code or the whole <meta …> tag from Bing Webmaster Tools." });
     const value = cleanSeo(raw);
@@ -77,6 +78,11 @@ export default function SeoAdmin() {
         <label className="block text-sm font-medium">Bing Webmaster Tools
           <input name="bing" defaultValue={x.bing} placeholder='ABC123… or <meta name="msvalidate.01" content="…">' className={adminField} />
           <span className="mt-1 block text-xs font-normal text-slate-500">bing.com/webmasters → Add site → HTML Meta Tag. (Or use “Import from Google Search Console” there – no code needed.)</span>
+        </label>
+        <h2 className="pt-2 font-semibold">Google Tag Manager</h2>
+        <label className="block text-sm font-medium">Container id
+          <input name="gtm" defaultValue={x.gtm} placeholder={`${DEFAULT_GTM} (in use when empty)`} className={adminField} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">Paste the GTM-… id or Google’s whole snippet. Empty = {DEFAULT_GTM}. Type <b>off</b> to switch Tag Manager off. Add Google Analytics 4, Ads conversion tags etc. inside Tag Manager (tagmanager.google.com) – no website change needed. Not loaded on the admin pages.</span>
         </label>
         <button className={adminButton}>Save</button>
       </form>

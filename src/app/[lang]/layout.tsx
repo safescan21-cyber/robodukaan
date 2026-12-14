@@ -18,6 +18,8 @@ import { I18nProvider } from "@/i18n/client";
 import { LOCALES, LOCALE_TAGS, RTL_LOCALES, isLocale } from "@/i18n/config";
 import { getDictionary, getT } from "@/i18n/server";
 import { getSeoSettings } from "@/lib/data";
+import Script from "next/script";
+import { DEFAULT_GTM } from "@/lib/seo-settings";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -67,6 +69,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={LOCALE_TAGS[lang]} dir={RTL_LOCALES.includes(lang) ? "rtl" : "ltr"}>
       <body className="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900 antialiased">
+        <Suspense><TagManager /></Suspense>
         <JsonLd
           data={[
             {
@@ -113,5 +116,18 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </I18nProvider>
       </body>
     </html>
+  );
+}
+
+// Google Tag Manager (Admin → SEO settings → Tag Manager; "off" there switches it off). Loaded after the page
+// is interactive so it never slows the first view; not on the admin panel.
+async function TagManager() {
+  const seo = await getSeoSettings();
+  const id = seo.gtm === "off" ? "" : seo.gtm || DEFAULT_GTM;
+  if (!/^GTM-[A-Z0-9]{4,12}$/.test(id)) return null;
+  return (
+    <Script id="gtm" strategy="afterInteractive">
+      {`if(!location.pathname.match(/^\\/(?:[a-z]{2}\\/)?admin(?:\\/|$)/)){(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${id}');}`}
+    </Script>
   );
 }
