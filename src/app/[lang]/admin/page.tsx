@@ -39,6 +39,10 @@ export default function AdminDashboard() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Dashboard</h1>
       <SubmitToSearchEngines />
+      <Link href="/admin/seo" className="flex items-center justify-between gap-3 rounded-md bg-white p-4 ring-1 ring-slate-200 hover:ring-brand-300">
+        <span><span className="block font-semibold">🔍 SEO & search engines</span><span className="text-sm text-slate-600">Homepage title in Google, verification codes for Google, Bing, Yandex, Baidu and others, Tag Manager</span></span>
+        <span className="shrink-0 rounded-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white">Change</span>
+      </Link>
       <Link href="/admin/customers" className="grid gap-4 rounded-md bg-gradient-to-r from-brand-800 to-brand-600 p-5 text-white sm:grid-cols-5">
         <div className="sm:col-span-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-100">Registered users</p>

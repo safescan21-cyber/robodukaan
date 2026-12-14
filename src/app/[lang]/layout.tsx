@@ -19,7 +19,7 @@ import { LOCALES, LOCALE_TAGS, RTL_LOCALES, isLocale } from "@/i18n/config";
 import { getDictionary, getT } from "@/i18n/server";
 import { getSeoSettings } from "@/lib/data";
 import Script from "next/script";
-import { DEFAULT_GTM } from "@/lib/seo-settings";
+import { DEFAULT_GTM, verificationMeta } from "@/lib/seo-settings";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -56,9 +56,8 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary_large_image" },
     title: { default: title, template: "%s | PCBDukaan" },
     description,
-    ...(seo.google || seo.bing
-      ? { verification: { ...(seo.google ? { google: seo.google } : {}), ...(seo.bing ? { other: { "msvalidate.01": seo.bing } } : {}) } }
-      : {}),
+    // Admin → SEO settings → search engine verification: one <meta name="…" content="…"> per row.
+    ...(seo.engines.length ? { verification: { other: verificationMeta(seo) } } : {}),
   };
 }
 
