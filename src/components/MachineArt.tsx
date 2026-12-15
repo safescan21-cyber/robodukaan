@@ -71,7 +71,7 @@ const ART: Record<string, React.ReactNode> = {
 
 export function MachineArt({ type, className = "" }: { type: string; className?: string }) {
   return (
-    <svg viewBox="0 0 160 130" aria-hidden="true" className={`fill-none stroke-slate-500 ${className}`} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 160 130" aria-hidden="true" className={`fill-none ${/\bstroke-/.test(className) ? "" : "stroke-slate-500"} ${className}`} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       {ART[type] ?? ART.vmc}
     </svg>
   );
