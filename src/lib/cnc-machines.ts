@@ -76,6 +76,9 @@ export function specNum(key: SpecKey, v?: string): number | null {
   if (key === "max_rpm") {
     const k = clean.match(/(\d+(?:\.\d+)?)\s*K\b/i);
     if (k) return Number(k[1]) * 1000;
+    // A published speed range ("50-6000 rpm") – the top of the range is the max. speed.
+    const r = clean.replace(/,/g, "").match(/^(\d+)\s*[-–]\s*(\d+)\s*rpm/i);
+    if (r) return Number(r[2]);
   }
   const n = num(clean);
   if (n !== null && (key === "rapid" || key === "feed") && /mm\s*\/\s*min/i.test(clean) && n >= 1000) return n / 1000;
