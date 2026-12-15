@@ -6,7 +6,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { useCompare } from "@/components/CompareProvider";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductImage } from "@/components/ProductImage";
-import { formatINR, productImage } from "@/lib/format";
+import { formatINR, onRequest, productImage } from "@/lib/format";
 import { validTiers } from "@/lib/pricing";
 import type { Product } from "@/lib/types";
 
@@ -33,7 +33,7 @@ export function CompareView() {
       {items.map((p) => <td key={p.id} className="min-w-44 px-3 py-2 text-sm">{cell(p)}</td>)}
     </tr>
   );
-  const prices = items.map((p) => p.price);
+  const prices = items.filter((p) => !onRequest(p)).map((p) => p.price);
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-md bg-white ring-1 ring-slate-200">
@@ -51,7 +51,7 @@ export function CompareView() {
             </tr>
           </thead>
           <tbody>
-            {row(t("compare.price"), (p) => <span className={`font-bold ${p.price === Math.min(...prices) && items.length > 1 ? "text-emerald-700" : ""}`}>{formatINR(p.price)} <span className="text-xs font-normal text-slate-500">{t("product.plusGst")}</span></span>)}
+            {row(t("compare.price"), (p) => onRequest(p) ? <span className="font-bold">{t("price.onRequest")}</span> : <span className={`font-bold ${p.price === Math.min(...prices) && items.length > 1 ? "text-emerald-700" : ""}`}>{formatINR(p.price)} <span className="text-xs font-normal text-slate-500">{t("product.plusGst")}</span></span>)}
             {row(t("compare.bulk"), (p) => { const tiers = validTiers(p.price_tiers, p.price); return tiers.length ? tiers.map((x) => <span key={x.min_qty} className="block text-xs">{t("tiers.card", { qty: x.min_qty, price: formatINR(x.price) })}</span>) : "—"; })}
             {row(t("compare.stock"), (p) => p.stock > 0 ? <span className="text-emerald-700">✓ {t("compare.inStock")}</span> : <span className="text-red-600">{t("compare.outOfStock")}</span>)}
             {row(t("compare.brand"), (p) => p.brand || "—")}

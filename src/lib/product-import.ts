@@ -6,7 +6,7 @@ export { tiersText };
 
 export const IMPORT_COLUMNS = [
   "sku", "name", "brand", "category", "price", "mrp", "price_tiers", "stock", "short_description", "description",
-  "specs", "equivalents", "hsn_code", "bis_number", "country_of_origin", "manufacturer", "warranty_months", "new_arrival", "ready_to_dispatch", "active", "photos",
+  "specs", "equivalents", "hsn_code", "bis_number", "country_of_origin", "manufacturer", "warranty_months", "new_arrival", "ready_to_dispatch", "active", "photos", "documents",
 ] as const;
 type Column = (typeof IMPORT_COLUMNS)[number];
 
@@ -29,7 +29,25 @@ const ALIASES: Record<string, Column> = {
   new: "new_arrival", is_new_arrival: "new_arrival",
   ready: "ready_to_dispatch", is_active: "active", show_on_site: "active",
   images: "photos", image: "photos", photo: "photos", image_files: "photos", pictures: "photos",
+  datasheets: "documents", datasheet: "documents", technical_data: "documents", links: "documents",
 };
+
+// "price on request" (or 0) in the price column = sold on request: the site shows "Price on request" and a
+// Request price form instead of Add to cart.
+const ON_REQUEST = /^(0|on\s*request|price\s*on\s*request|request|por|enquiry|inquiry)$/i;
+
+// "SMC CQ2 catalogue | https://…pdf; Product page | https://…"  →  [{ name, url }, …] (https links only)
+export function parseDocuments(v: string): { name: string; url: string }[] | string {
+  const out: { name: string; url: string }[] = [];
+  for (const part of v.split(/[;\n]+/).map((s) => s.trim()).filter(Boolean)) {
+    const i = part.lastIndexOf("|");
+    const name = (i > 0 ? part.slice(0, i) : "").trim();
+    const url = (i > 0 ? part.slice(i + 1) : part).trim();
+    if (!/^https:\/\/[^\s"<>]+$/i.test(url)) return `“${url.slice(0, 60)}” is not an https link`;
+    out.push({ name: (name || "Technical data").slice(0, 120), url: url.slice(0, 500) });
+  }
+  return out.length > 10 ? "at most 10 links" : out;
+}
 
 // ── CSV ────────────────────────────────────────────────────────────────────────────
 // RFC 4180: quoted fields, "" inside quotes, line breaks inside quotes, comma / semicolon / tab separated.
@@ -171,9 +189,13 @@ export function planImport(
       if (!cat) err(get("category") ? `Unknown category “${get("category")}”` : "Category is missing");
       else values.category_id = cat.id;
     }
-    if (has("price") || !current) {
+    if (has("price") && ON_REQUEST.test(get("price"))) {
+      values.price = 0;
+      if (has("mrp") && (parseNumber(get("mrp")) ?? 0) > 0) err("MRP must be empty for a price-on-request product");
+      if (has("price_tiers")) err("Bulk price breaks can't be used with price on request");
+    } else if (has("price") || !current) {
       const price = parseNumber(get("price"));
-      if (price == null) err("Price is missing");
+      if (price == null) err("Price is missing (write “on request” for products sold on request)");
       else if (Number.isNaN(price) || price <= 0) err(`Price “${get("price")}” is not a number above 0`);
       else values.price = Math.round(price * 100) / 100;
     }
@@ -213,6 +235,11 @@ export function planImport(
       else if (tiers.length > 5) err("Bulk price breaks: up to 5");
       else if (tiers.some((t) => t.min_qty < 2 || (Number.isFinite(base) && t.price >= base))) err("Bulk price breaks: quantity 2+ and each price lower than the normal price");
       else values.price_tiers = tiers.sort((a, b) => a.min_qty - b.min_qty);
+    }
+    if (has("documents")) {
+      const docs = parseDocuments(get("documents"));
+      if (typeof docs === "string") err(`Documents: ${docs}`);
+      else values.documents = docs;
     }
     if (has("country_of_origin")) values.country_of_origin = get("country_of_origin").slice(0, 60);
     if (has("manufacturer")) values.manufacturer = get("manufacturer").slice(0, 300);
@@ -262,7 +289,7 @@ export const TEMPLATE_ROWS: string[][] = [
   [...IMPORT_COLUMNS],
   ["MW-EDR-120-24", "Mean Well EDR-120-24 DIN-rail SMPS 24V 5A 120W", "Mean Well", "smps-power-supplies", "2150", "2600", "10:2050; 25:1990", "15",
     "Genuine Mean Well 24 V 5 A DIN-rail power supply", "Industrial DIN-rail SMPS for control panels.",
-    "Output: 24 V DC; Current: 5 A; Power: 120 W; Input: 88–264 V AC", "Omron S8VK-G12024", "85044090", "R-41000000", "Taiwan", "Mean Well Enterprises, New Taipei, Taiwan", "12", "yes", "yes", "yes", "MW-EDR-120-24.jpg"],
+    "Output: 24 V DC; Current: 5 A; Power: 120 W; Input: 88–264 V AC", "Omron S8VK-G12024", "85044090", "R-41000000", "Taiwan", "Mean Well Enterprises, New Taipei, Taiwan", "12", "yes", "yes", "yes", "MW-EDR-120-24.jpg", ""],
   ["SSR-40DA", "40A solid state relay SSR-40DA (3–32 V DC control)", "Fotek", "relays-power-components", "320", "", "", "50",
-    "", "", "Load: 24–380 V AC; Current: 40 A; Control: 3–32 V DC", "", "85364900", "", "", "", "6", "no", "yes", "yes", ""],
+    "", "", "Load: 24–380 V AC; Current: 40 A; Control: 3–32 V DC", "", "85364900", "", "", "", "6", "no", "yes", "yes", "", ""],
 ];

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link, { useI18n } from "@/i18n/client";
-import { formatINR } from "@/lib/format";
+import { formatINR, onRequest } from "@/lib/format";
 
 // "Recently viewed" – kept only in this browser (no login, nothing sent to the server).
 const KEY = "pcbd-recent";
@@ -47,7 +47,7 @@ export function RecentlyViewed({ exclude }: { exclude?: string }) {
                 : <span className="text-xs font-bold text-brand-600" aria-hidden="true">PCB</span>}
             </span>
             <span className="mt-1.5 line-clamp-2 text-xs text-slate-800">{p.name}</span>
-            <span className="text-sm font-bold">{formatINR(p.price)}</span>
+            <span className="text-sm font-bold">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</span>
           </Link>
         ))}
       </div>

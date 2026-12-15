@@ -7,8 +7,11 @@ import { getSupabase } from "@/lib/supabase-browser";
 
 // Bulk quote request (guests allowed). On a product page it starts as a button; on /bulk-quote it's open.
 // variant "exchange": the customer wants this board in exchange for their old faulty one (quantity 1, message filled in).
-export function QuoteForm({ productId, productName, startOpen = false, variant = "bulk", defaultMessage, defaultQuantity }: { productId?: string; productName?: string; startOpen?: boolean; variant?: "bulk" | "exchange"; defaultMessage?: string; defaultQuantity?: number }) {
+// variant "price": "Request price" for products sold on request (price 0, e.g. SMC pneumatics). Same quote request,
+// marked as a price request so the shop's email and admin show it as one.
+export function QuoteForm({ productId, productName, startOpen = false, variant = "bulk", defaultMessage, defaultQuantity }: { productId?: string; productName?: string; startOpen?: boolean; variant?: "bulk" | "exchange" | "price"; defaultMessage?: string; defaultQuantity?: number }) {
   const exchange = variant === "exchange";
+  const price = variant === "price";
   const { t } = useI18n();
   const { user, profile } = useAuth();
   const [open, setOpen] = useState(startOpen);
@@ -28,7 +31,7 @@ export function QuoteForm({ productId, productName, startOpen = false, variant =
       const res = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ ...body, product_id: productId ?? "" }),
+        body: JSON.stringify({ ...body, product_id: productId ?? "", kind: price ? "price" : variant }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || t("common.error"));
@@ -44,7 +47,7 @@ export function QuoteForm({ productId, productName, startOpen = false, variant =
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="w-full rounded-md border-2 border-dashed border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-        {exchange ? `🔁 ${t("exchange.button")}` : `📦 ${t("quote.button")}`}
+        {exchange ? `🔁 ${t("exchange.button")}` : price ? `💬 ${t("price.request")}` : `📦 ${t("quote.button")}`}
       </button>
     );
   }
@@ -52,8 +55,8 @@ export function QuoteForm({ productId, productName, startOpen = false, variant =
   if (done) {
     return (
       <div className="rounded-md bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200" role="status">
-        <p className="font-bold">✓ {t("quote.sentTitle")}</p>
-        <p className="mt-1">{t("quote.sentText", { number: done })}</p>
+        <p className="font-bold">✓ {t(price ? "price.sentTitle" : "quote.sentTitle")}</p>
+        <p className="mt-1">{t(price ? "price.sentText" : "quote.sentText", { number: done })}</p>
       </div>
     );
   }
@@ -61,25 +64,25 @@ export function QuoteForm({ productId, productName, startOpen = false, variant =
   return (
     <form onSubmit={onSubmit} className="space-y-3 rounded-md bg-slate-50 p-4 ring-1 ring-slate-200">
       <div>
-        <p className="font-bold">{exchange ? t("exchange.formTitle") : t("quote.title")}</p>
-        <p className="text-xs text-slate-600">{exchange ? t("exchange.formIntro") : t("quote.intro")}</p>
+        <p className="font-bold">{exchange ? t("exchange.formTitle") : price ? t("price.formTitle") : t("quote.title")}</p>
+        <p className="text-xs text-slate-600">{exchange ? t("exchange.formIntro") : price ? t("price.formIntro") : t("quote.intro")}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium sm:col-span-2">{t("cart.product")} *
           <input name="product_name" required defaultValue={productName ?? ""} readOnly={!!productName} maxLength={200} className={`${field} ${productName ? "bg-slate-100" : ""}`} />
         </label>
-        <label className="text-sm font-medium">{t("form.quantity")} *<input name="quantity" type="number" min={1} max={100000} required defaultValue={defaultQuantity ?? (exchange ? 1 : productName ? 10 : undefined)} className={field} /></label>
+        <label className="text-sm font-medium">{t("form.quantity")} *<input name="quantity" type="number" min={1} max={100000} required defaultValue={defaultQuantity ?? (exchange || price ? 1 : productName ? 10 : undefined)} className={field} /></label>
         <label className="text-sm font-medium">{t("form.yourName")} *<input name="name" required minLength={2} maxLength={100} defaultValue={profile?.full_name ?? ""} autoComplete="name" className={field} /></label>
         <label className="text-sm font-medium">{t("form.mobileWhatsapp")} *<input name="phone" type="tel" required inputMode="tel" pattern="[+0-9 ]{10,15}" defaultValue={profile?.phone ?? ""} autoComplete="tel" placeholder={t("form.mobilePh")} className={field} /></label>
-        <label className="text-sm font-medium">{t("form.email")}<input name="email" type="email" maxLength={200} defaultValue={user?.email ?? ""} autoComplete="email" className={field} /></label>
+        <label className="text-sm font-medium">{t("form.email")}{price ? " *" : ""}<input name="email" type="email" required={price} maxLength={200} defaultValue={user?.email ?? ""} autoComplete="email" className={field} /></label>
         <label className="text-sm font-medium">{t("checkout.company")}<input name="company" maxLength={120} autoComplete="organization" className={field} /></label>
         <label className="text-sm font-medium">GSTIN<input name="gstin" maxLength={15} pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]" title="15 characters, e.g. 27AAACR1234Q1Z5" className={`${field} uppercase`} /></label>
         <label className="text-sm font-medium sm:col-span-2">{t("form.city")}<input name="city" maxLength={80} className={field} /></label>
-        <label className="text-sm font-medium sm:col-span-2">{t("quote.message")}<textarea name="message" rows={3} maxLength={2000} placeholder={t("quote.messagePh")} defaultValue={defaultMessage ?? (exchange ? t("exchange.message") : undefined)} className={field} /></label>
+        <label className="text-sm font-medium sm:col-span-2">{t(price ? "price.message" : "quote.message")}<textarea name="message" rows={3} maxLength={2000} placeholder={t(price ? "price.messagePh" : "quote.messagePh")} defaultValue={defaultMessage ?? (exchange ? t("exchange.message") : undefined)} className={field} /></label>
       </div>
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       <button disabled={sending} className="w-full rounded-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-        {sending ? t("common.sending") : t("quote.submit")}
+        {sending ? t("common.sending") : t(price ? "price.submit" : "quote.submit")}
       </button>
     </form>
   );

@@ -18,6 +18,8 @@ function allowed(ip: string) {
   return true;
 }
 
+// Marks price requests in Admin → Quotes (same table as bulk quotes).
+const PRICE_TAG = "[Price request]";
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function POST(request: Request) {
@@ -31,6 +33,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Too many requests – please call or email us instead." }, { status: 429 });
   }
 
+  // kind "price": Request price on a product sold on request (no list price). Email is needed so we can send the price.
+  const kind = (body as Record<string, unknown>).kind === "price" ? "price" : "quote";
+  if (kind === "price" && !str(body.email, 200)) return Response.json({ error: "Please enter your email so we can send you the price" }, { status: 400 });
+
   const input = {
     product_id: str(body.product_id, 40),
     product_name: str(body.product_name, 200),
@@ -41,7 +47,7 @@ export async function POST(request: Request) {
     phone: str(body.phone, 20),
     email: str(body.email, 200),
     city: str(body.city, 80),
-    message: str(body.message, 2000),
+    message: kind === "price" ? `${PRICE_TAG} ${str(body.message, 1980)}`.trim() : str(body.message, 2000),
   };
 
   // Signed-in customers are linked to their request (they can see it later); guests use the public key.
@@ -61,6 +67,6 @@ export async function POST(request: Request) {
     email: input.email || auth?.user.email || null, city: input.city || null, message: input.message || null,
     status: "new", quoted_amount: null, admin_notes: null, created_at: new Date().toISOString(),
   };
-  await sendQuoteRequestEmails(q).catch(() => false);
+  await sendQuoteRequestEmails(q, kind).catch(() => false);
   return Response.json({ ok: true, quote_number: data.quote_number });
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n, useRouter } from "@/i18n/client";
-import { formatINR } from "@/lib/format";
+import { formatINR, onRequest } from "@/lib/format";
 
 type Suggestion = { name: string; slug: string; sku: string; price: number; image: string | null };
 type Result = { total: number; products: Suggestion[]; categories: { name: string; slug: string }[] };
@@ -96,7 +96,7 @@ export function SearchBox({ placeholder, label }: { placeholder: string; label: 
                   <span className="block truncate text-slate-800">{p.name}</span>
                   <span className="block text-xs text-slate-500">{p.sku}</span>
                 </span>
-                <span className="shrink-0 font-semibold">{formatINR(p.price)}</span>
+                <span className="shrink-0 font-semibold">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</span>
               </a>
             );
           })}

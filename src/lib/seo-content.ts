@@ -8,11 +8,40 @@ export type CategoryGuide = {
   description?: string;  // meta description (≤ 158 characters)
   intro: string;
   tips: string[];
-  types?: { name: string; use: string }[]; // "Types and where they're used" table
+  types?: { name: string; use: string; q?: string }[]; // "Types and where they're used" table; q = search inside the category
   faqs: Faq[];
 };
 
 export const CATEGORY_GUIDES: Record<string, CategoryGuide> = {
+  "pneumatics": {
+    title: "SMC pneumatics – cylinders, valves, FRL India",
+    description: "SMC pneumatic products from an authorised dealer: cylinders, solenoid valves, FRL units, one-touch fittings, tubing, vacuum and sensors. Request a price, GST invoice.",
+    intro: "Pneumatic parts move, hold and grip using compressed air. A typical machine has an FRL unit that cleans and sets the air pressure, solenoid valves that switch the air, speed controllers that set how fast things move, cylinders or rotary actuators that do the work, and fittings and tubing that connect it all. We supply genuine SMC parts as an authorised dealer: send a Request price on any product and we email you the price and delivery time.",
+    tips: [
+      "Give the full SMC part number when you have it (it is printed on the product label) – it fixes the bore, stroke, ports, voltage and options in one go.",
+      "For a cylinder, check the bore (force), the stroke (travel), the mounting and whether you need an auto switch (sensor) on it.",
+      "For a solenoid valve, check the coil voltage (24 V DC is most common), the port size and whether it is a single or double solenoid.",
+      "Match tubing and fittings by the tube's outside diameter (4, 6, 8, 10, 12 mm …), and use speed controllers on the cylinder ports to set the speed.",
+      "Keep air clean and dry with a filter regulator; most SMC cylinders and valves do not need lubrication.",
+    ],
+    types: [
+      { name: "Air cylinders & actuators", use: "Pushing, lifting, clamping and positioning on machines", q: "cylinder" },
+      { name: "Rotary tables", use: "Turning a part or a gripper through a set angle", q: "rotary" },
+      { name: "Solenoid valves", use: "Switching air to cylinders from a PLC or relay", q: "solenoid valve" },
+      { name: "Speed controllers", use: "Setting how fast a cylinder moves", q: "speed controller" },
+      { name: "FRL units, filters & regulators", use: "Clean, dry air at a steady pressure for the whole machine", q: "FRL" },
+      { name: "One-touch fittings", use: "Push-in connections between tubing, valves and cylinders", q: "fitting" },
+      { name: "Polyurethane tubing", use: "Flexible air lines on machines", q: "tubing" },
+      { name: "Vacuum ejectors & pads", use: "Picking up cartons, sheets and parts with suction", q: "vacuum" },
+      { name: "Auto switches & pressure switches", use: "Telling the PLC where the piston is, or that air pressure is OK", q: "switch" },
+    ],
+    faqs: [
+      { q: "Are these genuine SMC products?", a: "Yes. PCBDukaan is an authorised SMC dealer and supplies genuine SMC parts with a GST invoice." },
+      { q: "Why is there no price on SMC products?", a: "The price depends on the exact part number (bore, stroke, ports, voltage, options) and the quantity. Send a Request price on the product page and we email you the price and delivery time, usually within one working day." },
+      { q: "I only have the old part. How do I find the part number?", a: "The full SMC part number is printed on the label or body of the part. Send a photo or the number with your request and we'll confirm the matching current model." },
+      { q: "Do SMC cylinders and valves need oil?", a: "Most current SMC cylinders and valves are non-lube types and work on clean, dry air without a lubricator. If a machine has been run with oil, keep supplying it, because the original grease may have been washed out." },
+    ],
+  },
   "iot-sensors": {
     title: "IoT sensors & modules – industrial IoT, India",
     description: "Buy IoT sensors and modules in India: wireless temperature, humidity, vibration and energy sensors, ESP32, LoRa, GSM/4G and Modbus IoT gateways. GST invoice.",

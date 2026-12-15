@@ -769,6 +769,20 @@ const dict: Record<string, string> = {
   "sec.support.trackDesc": "आपके बोर्ड की स्थिति",
   "sec.support.vfd": "VFD / AC ड्राइव रिपेयर",
   "sec.support.vfdDesc": "पावर बोर्ड, IGBT, कंट्रोल कार्ड",
+  // Price on request
+  "price.onRequest": "कीमत अनुरोध पर",
+  "price.onRequestCard": "हमारी डीलर कीमत पूछें",
+  "price.onRequestNote": "कीमत सही पार्ट नंबर और मात्रा पर निर्भर करती है। अनुरोध भेजें, हम कीमत और डिलीवरी समय ईमेल करेंगे।",
+  "price.request": "कीमत पूछें",
+  "price.availableToOrder": "ऑर्डर पर उपलब्ध",
+  "price.formTitle": "कीमत का अनुरोध",
+  "price.formIntro": "मात्रा और पूरा पार्ट नंबर (अगर है) बताएँ। हम आम तौर पर एक कार्य दिवस में कीमत और डिलीवरी समय ईमेल करते हैं।",
+  "price.message": "पार्ट नंबर या विवरण",
+  "price.messagePh": "जैसे CQ2B32-20DZ, या बोर 32 mm, स्ट्रोक 20 mm, ऑटो स्विच के साथ",
+  "price.submit": "कीमत का अनुरोध भेजें",
+  "price.sentTitle": "कीमत का अनुरोध भेजा गया",
+  "price.sentText": "आपका अनुरोध नंबर {number} है। हम आम तौर पर एक कार्य दिवस में कीमत ईमेल करेंगे।",
+  "meta.productTailRequest": "कीमत अनुरोध पर · अधिकृत डीलर · पूरे भारत में GST इनवॉइस।",
 };
 
 export default dict;

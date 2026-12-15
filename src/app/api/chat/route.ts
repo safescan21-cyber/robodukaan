@@ -3,7 +3,7 @@ import { cpus } from "node:os";
 import { createClient } from "@supabase/supabase-js";
 import { STORE } from "@/lib/constants";
 import { clientIp } from "@/lib/client-ip";
-import { formatINR, productImage } from "@/lib/format";
+import { formatINR, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
 
@@ -96,7 +96,7 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
 
 function systemPrompt(products: FoundProduct[], categories: { name: string; slug: string }[], facts: Fact[] = []) {
   const list = products.length
-    ? products.map((p) => `- ${p.name} | ${formatINR(p.price)}${p.stock > 0 ? "" : " | OUT OF STOCK"} | link: /products/${p.slug}${p.short ? ` | ${p.short}` : ""}`).join("\n")
+    ? products.map((p) => `- ${p.name} | ${onRequest(p) ? "PRICE ON REQUEST (customer uses the Request price form on the product page)" : `${formatINR(p.price)}${p.stock > 0 ? "" : " | OUT OF STOCK"}`} | link: /products/${p.slug}${p.short ? ` | ${p.short}` : ""}`).join("\n")
     : "(no matching products found for this message)";
   return `You are the friendly shopping assistant of ${STORE.name} (pcbdukaan.com), an Indian online store for industrial electronics: control boards, SMPS power supplies, VFD and motor drive boards, PLC and I/O modules, load cells and weighing, industrial sensors, relays and power components, HMIs, communication modules and test tools. ${STORE.name} also repairs faulty industrial PCBs.
 

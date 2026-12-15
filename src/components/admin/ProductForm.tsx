@@ -279,7 +279,7 @@ export function ProductForm({ product }: { product?: Product }) {
             <label className="col-span-2 block text-sm font-medium">HSN code<input name="hsn_code" defaultValue={product?.hsn_code ?? ""} placeholder="blank = use the category’s HSN" className={adminField} /></label>
             <label className="col-span-2 block text-sm font-medium">BIS registration no. <span className="font-normal text-slate-500">(required by law for SMPS / adaptors up to 48 V – shown on the product page)</span><input name="bis_number" defaultValue={product?.bis_number ?? ""} maxLength={40} placeholder="e.g. R-41012345" className={`${adminField} uppercase`} /></label>
           </div>
-          <p className="text-xs text-slate-500">Enter prices <b>excluding GST</b>. 18% GST is added at checkout.</p>
+          <p className="text-xs text-slate-500">Enter prices <b>excluding GST</b>. 18% GST is added at checkout. Price <b>0</b> = “Price on request”: no Add to cart, customers send a Request price form instead.</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ready_to_dispatch" defaultChecked={product?.ready_to_dispatch ?? true} className="h-4 w-4 accent-brand-600" />Ready to dispatch (ships in 24h)</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false} className="h-4 w-4 accent-brand-600" />Featured (shows in Deals of the day)</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="exchange_available" defaultChecked={product?.exchange_available ?? false} className="h-4 w-4 accent-brand-600" />Exchange offer (customer sends back the old faulty board)</label>

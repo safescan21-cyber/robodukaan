@@ -13,6 +13,8 @@ const PATHS: Record<string, string> = {
   component: "M2 12h4M18 12h4M6 9h12v6H6zM9 9v6M12 9v6M15 9v6",
   wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   kit: "M3 8h18v12H3zM8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M3 13h18M11 12h2v2h-2z",
+  // air cylinder: body with two ports, piston rod
+  pneumatic: "M2 9h13v6H2zM15 11h7v2h-7zM10 9v6M5 9V6h2M13 9V6h-2",
 };
 
 export function CategoryIcon({

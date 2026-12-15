@@ -5,7 +5,7 @@ import { useI18n, useRouter } from "@/i18n/client";
 import { useCart } from "./CartProvider";
 import { useAuth } from "./AuthProvider";
 import type { Product } from "@/lib/types";
-import { productImage } from "@/lib/format";
+import { onRequest, productImage } from "@/lib/format";
 
 export function AddToCartButton({
   product,
@@ -43,6 +43,9 @@ export function AddToCartButton({
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   }
+
+  // Price on request (price 0): no cart – the product page shows the Request price form instead.
+  if (onRequest(product)) return null;
 
   if (outOfStock) {
     return (
