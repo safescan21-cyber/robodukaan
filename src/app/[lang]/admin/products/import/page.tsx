@@ -63,6 +63,7 @@ export default function ProductImportPage() {
       Object.entries(p.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join("; "), (p.equivalents as string) ?? "",
       (p.hsn_code as string) ?? "", (p.bis_number as string) ?? "", (p.country_of_origin as string) ?? "", (p.manufacturer as string) ?? "", (p.warranty_months as number) ?? 0,
       yn(p.is_new_arrival), yn(p.ready_to_dispatch), yn(p.is_active), (p.images ?? []).join(" | "),
+      ((p.documents as { name: string; url: string }[] | null) ?? []).map((d) => `${d.name} | ${d.url}`).join("; "),
     ]);
     download(`pcbdukaan-products-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([[...IMPORT_COLUMNS], ...rows]));
   }
@@ -139,7 +140,7 @@ export default function ProductImportPage() {
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-brand-700">Column guide</summary>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-slate-700">
-            <li><b>sku</b>, <b>name</b>, <b>category</b>, <b>price</b> – required for new products (price in ₹ before GST, like the product form).</li>
+            <li><b>sku</b>, <b>name</b>, <b>category</b>, <b>price</b> – required for new products (price in ₹ before GST, like the product form). Write <code>on request</code> (or 0) for products sold on request: they show “Price on request” and a Request price form instead of Add to cart.</li>
             <li><b>category</b> – one of: {categories.map((c) => <code key={c.id} className="me-1 rounded bg-slate-100 px-1">{c.slug}</code>)}</li>
             <li><b>brand</b> – the real make (Mean Well, Delta, Omron …) helps customers find it on Google.</li>
             <li><b>specs</b> – <code>Voltage: 24 V; Current: 5 A</code> · <b>equivalents</b> – part numbers it replaces.</li>
@@ -147,6 +148,7 @@ export default function ProductImportPage() {
             <li><b>country_of_origin</b> – e.g. India, China, Taiwan · <b>manufacturer</b> – manufacturer / importer name &amp; address (shown on the product page).</li>
             <li><b>new_arrival</b>, <b>ready_to_dispatch</b>, <b>active</b> – yes / no. <b>warranty_months</b>, <b>stock</b> – whole numbers.</li>
             <li><b>photos</b> – photo file names (e.g. <code>MW-EDR-120-24.jpg</code>, several separated by commas, up to 10 per product) or web links. Leave empty and name the photos after the SKU (<code>SKU.jpg</code>, <code>SKU-2.jpg</code>) – they are matched automatically.</li>
+            <li><b>documents</b> – datasheet / catalogue links shown under Technical data: <code>Catalogue | https://…pdf; Product page | https://…</code> (https links, up to 10). Replaces the product&apos;s list; uploaded files are kept only if you leave the cell empty.</li>
             <li>Empty cells don&apos;t change existing products.</li>
           </ul>
         </details>
@@ -188,7 +190,7 @@ export default function ProductImportPage() {
                     {r.errors.length > 0 && <p className="text-xs text-red-700">{r.errors.join(" · ")}</p>}
                     {r.action !== "error" && (
                       <p className="text-xs text-slate-500">
-                        {typeof r.values?.price === "number" && <>₹{r.values.price as number} · </>}
+                        {typeof r.values?.price === "number" && <>{r.values.price === 0 ? "Price on request" : `₹${r.values.price}`} · </>}
                         {r.photoFiles.length + r.photoUrls.length > 0 ? `${r.photoFiles.length + r.photoUrls.length} photo(s)` : r.action === "update" ? "photos unchanged" : "no photo"}
                         {r.missingPhotos.length > 0 && <span className="text-amber-700"> · not among chosen photos: {r.missingPhotos.join(", ")}</span>}
                       </p>

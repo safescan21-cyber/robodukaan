@@ -8,6 +8,13 @@ export function formatINR(value: number) {
   return inr.format(Number(value));
 }
 
+// "Price on request": a product saved with price 0 (for example SMC pneumatics, where the dealer price
+// depends on the exact part number and quantity) shows "Price on request" and a Request price form
+// instead of Add to cart. Checkout refuses such items (database update 033).
+export function onRequest(p: { price: number | string }) {
+  return !(Number(p.price) > 0);
+}
+
 export function discountPercent(price: number, mrp: number | null) {
   if (!mrp || mrp <= price) return 0;
   return Math.round(((mrp - price) / mrp) * 100);

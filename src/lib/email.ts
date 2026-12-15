@@ -393,20 +393,24 @@ ${row("Message", esc(q.message))}
 }
 
 // Bulk quote request: alert to the shop, confirmation to the buyer (if they gave an email).
-export async function sendQuoteRequestEmails(q: QuoteRequest) {
+// kind "price": "Request price" on a product sold on request (e.g. SMC pneumatics). These go to
+// PRICE_REQUEST_EMAIL when it is set (e.g. sonugiri@pcbdukaan.in), otherwise to the usual admin mailbox.
+export async function sendQuoteRequestEmails(q: QuoteRequest, kind: "quote" | "price" = "quote") {
   const results: boolean[] = [];
-  const admin = adminEmail();
+  const price = kind === "price";
+  const admin = (price && process.env.PRICE_REQUEST_EMAIL) || adminEmail();
   if (admin) {
-    results.push(await send(admin, `💼 Bulk quote request ${q.quote_number}: ${q.quantity} × ${q.product_name ?? "items"}`,
-      layout(`Bulk quote request ${q.quote_number}`,
+    const title = price ? `Price request ${q.quote_number}` : `Bulk quote request ${q.quote_number}`;
+    results.push(await send(admin, `${price ? "💬" : "💼"} ${title}: ${q.quantity} × ${q.product_name ?? "items"}`,
+      layout(title,
         `<p>From <b>${esc(q.name)}</b>${q.company ? ` (${esc(q.company)})` : ""} · 📞 <a href="tel:+91${esc(q.phone)}">${esc(q.phone)}</a>${q.email ? ` · ✉️ ${esc(q.email)}` : ""}</p>${quoteSummary(q)}`,
         { label: "Open in admin", href: `${SITE}/admin/quotes` }),
       q.email || undefined));
   }
   if (q.email) {
-    results.push(await send(q.email, `Your quote request ${q.quote_number} – PCBDukaan`,
-      layout("We’ve received your quote request",
-        `<p>Hi ${esc(q.name.split(" ")[0])}, thanks for your enquiry. We’ll send you our best price for this quantity, usually within one working day.</p>${quoteSummary(q)}`),
+    results.push(await send(q.email, `Your ${price ? "price" : "quote"} request ${q.quote_number} – PCBDukaan`,
+      layout(price ? "We’ve received your price request" : "We’ve received your quote request",
+        `<p>Hi ${esc(q.name.split(" ")[0])}, thanks for your enquiry. ${price ? "We’ll email you the price and delivery time for this item" : "We’ll send you our best price for this quantity"}, usually within one working day.</p>${quoteSummary(q)}`),
       admin || undefined));
   }
   return results.some(Boolean);

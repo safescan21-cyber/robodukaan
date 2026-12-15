@@ -770,6 +770,20 @@ const dict: Record<string, string> = {
   "sec.support.trackDesc": "Status of your board",
   "sec.support.vfd": "VFD / AC drive repair",
   "sec.support.vfdDesc": "Power boards, IGBT, control cards",
+  // Price on request (products saved with price 0, e.g. SMC pneumatics)
+  "price.onRequest": "Price on request",
+  "price.onRequestCard": "Ask for our dealer price",
+  "price.onRequestNote": "Prices depend on the exact part number and quantity. Send a request and we'll email you the price and delivery time.",
+  "price.request": "Request price",
+  "price.availableToOrder": "Available to order",
+  "price.formTitle": "Request the price",
+  "price.formIntro": "Tell us the quantity and the full part number if you have it. We'll email the price and delivery time, usually within one working day.",
+  "price.message": "Part number or details",
+  "price.messagePh": "e.g. CQ2B32-20DZ, or bore 32 mm, stroke 20 mm, with auto switch",
+  "price.submit": "Send price request",
+  "price.sentTitle": "Price request sent",
+  "price.sentText": "Your request number is {number}. We'll email you the price, usually within one working day.",
+  "meta.productTailRequest": "Price on request · Authorised dealer · GST invoice across India.",
 };
 
 export default dict;

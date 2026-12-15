@@ -1,7 +1,7 @@
 import { validTiers } from "@/lib/pricing";
 import Link from "@/i18n/client";
 import type { Product } from "@/lib/types";
-import { discountPercent, formatINR, productImage } from "@/lib/format";
+import { discountPercent, formatINR, onRequest, productImage } from "@/lib/format";
 import { ProductImage } from "./ProductImage";
 import { AddToCartButton } from "./AddToCartButton";
 import { CompareButton } from "./CompareProvider";
@@ -12,6 +12,7 @@ import { getT } from "@/i18n/server";
 export async function ProductCard({ product }: { product: Product }) {
   const { t } = await getT();
   const off = discountPercent(product.price, product.mrp);
+  const por = onRequest(product);
   return (
     <article className="group relative flex h-full flex-col rounded-md border border-slate-200 bg-white transition hover:border-brand-600 hover:shadow-lg">
       <div className="absolute right-2 top-2 z-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
@@ -27,7 +28,7 @@ export async function ProductCard({ product }: { product: Product }) {
             <span className="rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold uppercase text-white">{t("product.sale", { off })}</span>
           )}
         </span>
-        {product.stock <= 0 && (
+        {product.stock <= 0 && !por && (
           <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-1 text-center text-xs font-semibold text-white">{t("product.outOfStock")}</span>
         )}
       </Link>
@@ -36,18 +37,33 @@ export async function ProductCard({ product }: { product: Product }) {
           {product.name}
         </Link>
         <div className="h-4">{product.rating_count > 0 && <Stars value={product.rating_avg} count={product.rating_count} />}</div>
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-base font-bold text-brand-700">{formatINR(product.price)}</span>
-          {product.mrp && product.mrp > product.price && (
-            <span className="text-xs text-slate-500 line-through">{formatINR(product.mrp)}</span>
-          )}
-        </div>
-        <p className="text-[11px] text-slate-500">{t("product.plusGst")}</p>
+        {por ? (
+          <>
+            <span className="text-base font-bold text-brand-700">{t("price.onRequest")}</span>
+            <p className="text-[11px] text-slate-500">{t("price.onRequestCard")}</p>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-base font-bold text-brand-700">{formatINR(product.price)}</span>
+              {product.mrp && product.mrp > product.price && (
+                <span className="text-xs text-slate-500 line-through">{formatINR(product.mrp)}</span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500">{t("product.plusGst")}</p>
+          </>
+        )}
         {(() => { const best = validTiers(product.price_tiers, product.price).at(-1); return best ? (
           <p className="text-[11px] font-semibold text-emerald-700">💰 {t("tiers.card", { qty: best.min_qty, price: formatINR(best.price) })}</p>
         ) : null; })()}
         <div className="mt-auto flex flex-col gap-1 pt-1">
-          <AddToCartButton product={product} compact />
+          {por ? (
+            <Link href={`/products/${product.slug}#request-price`} className="w-full rounded-md bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-700">
+              {t("price.request")}
+            </Link>
+          ) : (
+            <AddToCartButton product={product} compact />
+          )}
           <CompareButton productId={product.id} compact />
         </div>
       </div>

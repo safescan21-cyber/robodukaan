@@ -5,7 +5,7 @@ import { getAlsoBought, getProduct, getRelatedProducts } from "@/lib/data";
 import { ProductQuestions } from "@/components/ProductQuestions";
 import { CompareButton } from "@/components/CompareProvider";
 import { validTiers } from "@/lib/pricing";
-import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, productImage, shippingFor } from "@/lib/format";
+import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, onRequest, productImage, shippingFor } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
@@ -34,7 +34,9 @@ export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]
   const image = productImage(product);
   const base = (product.short_description ?? product.description ?? "").trim();
   // Short descriptions get price, stock and delivery added, so search results show a useful line.
-  const tail = t(product.stock > 0 ? "meta.productTail" : "meta.productTailOut", { price: formatINR(product.price) });
+  const tail = onRequest(product)
+    ? t("meta.productTailRequest")
+    : t(product.stock > 0 ? "meta.productTail" : "meta.productTailOut", { price: formatINR(product.price) });
   const description = (base.length < 110 ? `${base}${base && !/[.!?]$/.test(base) ? "." : ""} ${tail}` : base).trim().slice(0, 160) || undefined;
   return {
     title: product.name,
@@ -66,6 +68,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
   const specs = Object.entries(product.specs ?? {});
   const images = [...product.images, ...(product.image_url && !product.images.includes(product.image_url) ? [product.image_url] : [])];
   const icon = product.category?.icon ?? "chip";
+  // Price on request (price 0): no cart, no delivery estimate; the Request price form is the main action.
+  const por = onRequest(product);
 
   const tabs = [
     {
@@ -152,7 +156,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
     ...(product.category ? { category: product.category.name } : {}),
     ...(product.country_of_origin ? { countryOfOrigin: { "@type": "Country", name: product.country_of_origin } } : {}),
     ...(product.manufacturer ? { manufacturer: { "@type": "Organization", name: product.manufacturer.split("\n")[0].trim() } } : {}),
-    offers: {
+    // No offer for price-on-request products: there is no public price to show in search results.
+    ...(por ? {} : { offers: {
       "@type": "Offer",
       url: `${SITE}/products/${product.slug}`,
       priceCurrency: "INR",
@@ -180,7 +185,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
         merchantReturnDays: 7,
         returnMethod: "https://schema.org/ReturnByMail",
       },
-    },
+    } }),
     ...(product.rating_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating_avg.toFixed(1), reviewCount: product.rating_count } } : {}),
   };
   const breadcrumbs = {
@@ -220,6 +225,12 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
             {product.brand && <span>{t("product.brand")}: <span className="text-slate-700">{product.brand}</span></span>}
           </div>
 
+          {por ? (
+            <div className="mt-4 border-y border-slate-100 py-4">
+              <span className="text-3xl font-extrabold text-brand-700">{t("price.onRequest")}</span>
+              <p className="mt-1 text-xs text-slate-500">{t("price.onRequestNote")}</p>
+            </div>
+          ) : (
           <div className="mt-4 flex flex-wrap items-baseline gap-3 border-y border-slate-100 py-4">
             <span className="text-3xl font-extrabold text-brand-700">{formatINR(product.price)}</span>
             {product.mrp && product.mrp > product.price && (
@@ -232,6 +243,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
               {t("product.exclGst")} · <span className="font-semibold text-slate-700">{formatINR(product.price + gstFor(product.price))}</span> {t("product.inclGst", { rate: GST_RATE })}
             </span>
           </div>
+          )}
 
           {tiers.length > 0 && (
             <div className="mt-4 overflow-hidden rounded-md ring-1 ring-emerald-200">
@@ -258,19 +270,29 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
           )}
 
           <ul className="mt-4 space-y-1 text-sm">
+            {por ? (
+              <li className="font-semibold text-emerald-700">✓ {t(product.stock > 0 ? "product.inStock" : "price.availableToOrder")}</li>
+            ) : (
             <li className={product.stock > 0 ? "font-semibold text-emerald-700" : "font-semibold text-red-600"}>
               {product.stock > 10 ? `✓ ${t("product.inStock")}` : product.stock > 0 ? `⚠ ${t("product.onlyLeft", { n: product.stock })}` : `✕ ${t("product.outOfStock")}`}
             </li>
-            {product.stock > 0 && product.ready_to_dispatch && <li className="text-slate-600">⚡ {t("product.readyDispatch")}</li>}
+            )}
+            {!por && product.stock > 0 && product.ready_to_dispatch && <li className="text-slate-600">⚡ {t("product.readyDispatch")}</li>}
             {product.warranty_months > 0 && <li className="text-slate-600">🛡 {t("product.warranty", { n: product.warranty_months })}</li>}
             {product.bis_number && <li className="text-slate-600">✅ {t("product.bis")}: <span className="font-mono">{product.bis_number}</span></li>}
             {product.country_of_origin && <li className="text-slate-600">🌐 {t("product.origin")}: <span className="font-medium text-slate-800">{product.country_of_origin}</span></li>}
             {product.manufacturer && <li className="whitespace-pre-line text-slate-600">🏭 {t("product.manufacturer")}: <span className="text-slate-800">{product.manufacturer}</span></li>}
           </ul>
 
+          {por ? (
+            <div id="request-price" className="mt-5 scroll-mt-24">
+              <QuoteForm productId={product.id} productName={`${product.name} (${product.sku})`} variant="price" startOpen />
+            </div>
+          ) : (
           <div className="mt-5">
             <AddToCartButton product={product} withQuantity buyNow />
           </div>
+          )}
           {product.documents.length > 0 && (
             <div className="mt-4 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
               <p className="mb-2 text-sm font-bold">📑 {t("product.techData")}</p>
@@ -278,8 +300,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
             </div>
           )}
           <div className="mt-3 space-y-2">
-            {product.stock <= 0 && <StockAlert productId={product.id} />}
-            <DeliveryCheck price={product.price} />
+            {!por && product.stock <= 0 && <StockAlert productId={product.id} />}
+            {!por && <DeliveryCheck price={product.price} />}
             {product.exchange_available && (
               <div className="mb-3 rounded-md bg-sky-50 p-4 text-sm ring-1 ring-sky-200">
                 <p className="font-bold text-sky-900">🔁 {t("exchange.title")}</p>
@@ -289,9 +311,9 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
                 <div className="mt-3"><QuoteForm productId={product.id} productName={product.name} variant="exchange" /></div>
               </div>
             )}
-            <QuoteForm productId={product.id} productName={product.name} />
+            {!por && <QuoteForm productId={product.id} productName={product.name} />}
             <WhatsAppButton text={`${t("whatsapp.productMsg")} ${product.name} (${product.sku}) ${SITE}/products/${product.slug}`} />
-            <WhatsAppButton share text={`${product.name} – ${formatINR(priceWithGst)} ${SITE}/products/${product.slug}`} />
+            <WhatsAppButton share text={`${product.name} – ${por ? t("price.onRequest") : formatINR(priceWithGst)} ${SITE}/products/${product.slug}`} />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -299,11 +321,11 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
             <ShareButtons name={product.name} path={`/products/${product.slug}`} />
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-2 rounded-md bg-slate-50 p-3 text-center text-xs text-slate-600">
+          {!por && <div className="mt-5 grid grid-cols-3 gap-2 rounded-md bg-slate-50 p-3 text-center text-xs text-slate-600">
             <div><p className="text-lg">🚚</p>{t("product.freeShipOver", { amount: formatINR(FREE_SHIPPING_FROM) })}</div>
             <div><p className="text-lg">💵</p>{t("trust.cod")}</div>
             <div><p className="text-lg">🔁</p>{t("product.replacement")}</div>
-          </div>
+          </div>}
 
           {product.category && (
             <p className="mt-4 text-sm text-slate-500">

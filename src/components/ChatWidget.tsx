@@ -4,7 +4,7 @@ import Link from "@/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { STORE } from "@/lib/constants";
 import { playChatSound, setSoundEnabled, soundEnabled } from "@/lib/chat-sound";
-import { formatINR } from "@/lib/format";
+import { formatINR, onRequest } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 
 type Msg = { role: "user" | "assistant"; content: string; products?: ChatProduct[] };
@@ -174,7 +174,7 @@ export function ChatWidget() {
                           )}
                           <span className="min-w-0 flex-1">
                             <span className="line-clamp-1 text-xs font-medium">{p.name}</span>
-                            <span className="text-xs font-bold text-brand-700">{formatINR(p.price)}</span>
+                            <span className="text-xs font-bold text-brand-700">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</span>
                             {p.stock <= 0 && <span className="ms-1 text-[10px] text-red-600">{t("product.outOfStock")}</span>}
                           </span>
                         </Link>

@@ -40,6 +40,8 @@ async function CategoryContent({ params, searchParams }: Pick<PageProps<"/[lang]
   const category = await getCategory(slug);
   if (!category) notFound();
   const query = parseShopQuery(await searchParams, category.slug);
+  // Product families as quick links (e.g. Pneumatics → Cylinders, Solenoid valves, FRL …): a search inside the category.
+  const families = CATEGORY_GUIDES[category.slug]?.types?.filter((x) => x.q) ?? [];
   return (
     <>
       <Breadcrumbs items={[{ label: (await getT()).t("nav.shop"), href: "/products" }, { label: category.name }]} />
@@ -52,6 +54,16 @@ async function CategoryContent({ params, searchParams }: Pick<PageProps<"/[lang]
           {category.description && <p className="text-sm text-brand-100">{category.description}</p>}
         </div>
       </div>
+      {families.length > 0 && (
+        <nav aria-label={category.name} className="mb-5 flex flex-wrap gap-2">
+          {families.map((x) => (
+            <Link key={x.q} href={`/category/${category.slug}?q=${encodeURIComponent(x.q!)}`}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${query.q === x.q ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-200 hover:ring-brand-600"}`}>
+              {x.name}
+            </Link>
+          ))}
+        </nav>
+      )}
       <ShopView basePath={`/category/${category.slug}`} query={query} fixedCategory />
       <CategoryGuide slug={category.slug} name={category.name} />
     </>
@@ -74,7 +86,7 @@ async function CategoryGuide({ slug, name }: { slug: string; name: string }) {
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <tbody className="divide-y divide-slate-100">
-              {guide.types.map((x) => <tr key={x.name}><td className="py-2 pe-4 font-semibold">{x.name}</td><td className="py-2 text-slate-700">{x.use}</td></tr>)}
+              {guide.types.map((x) => <tr key={x.name}><td className="py-2 pe-4 font-semibold">{x.q ? <Link href={`/category/${slug}?q=${encodeURIComponent(x.q)}`} className="text-brand-700 hover:underline">{x.name}</Link> : x.name}</td><td className="py-2 text-slate-700">{x.use}</td></tr>)}
             </tbody>
           </table>
         </div>
