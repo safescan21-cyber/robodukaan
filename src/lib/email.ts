@@ -394,11 +394,12 @@ ${row("Message", esc(q.message))}
 
 // Bulk quote request: alert to the shop, confirmation to the buyer (if they gave an email).
 // kind "price": "Request price" on a product sold on request (e.g. SMC pneumatics). These go to
-// PRICE_REQUEST_EMAIL when it is set (e.g. sonugiri@pcbdukaan.in), otherwise to the usual admin mailbox.
+// PRICE_REQUEST_EMAIL when it is set, otherwise to the store email shown on the Contact page (STORE.email),
+// otherwise to the usual admin mailbox.
 export async function sendQuoteRequestEmails(q: QuoteRequest, kind: "quote" | "price" = "quote") {
   const results: boolean[] = [];
   const price = kind === "price";
-  const admin = (price && process.env.PRICE_REQUEST_EMAIL) || adminEmail();
+  const admin = (price && (process.env.PRICE_REQUEST_EMAIL || STORE.email)) || adminEmail();
   if (admin) {
     const title = price ? `Price request ${q.quote_number}` : `Bulk quote request ${q.quote_number}`;
     results.push(await send(admin, `${price ? "💬" : "💼"} ${title}: ${q.quantity} × ${q.product_name ?? "items"}`,

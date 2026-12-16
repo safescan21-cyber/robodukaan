@@ -77,18 +77,20 @@ export function MachineArt({ type, className = "" }: { type: string; className?:
   );
 }
 
-export type MachinePhoto = { url: string; credit?: string; license?: string; licenseUrl?: string; sourceUrl?: string };
+// representative: a typical photo of this machine type, not the exact model.
+export type MachinePhoto = { url: string; credit?: string; license?: string; licenseUrl?: string; sourceUrl?: string; representative?: boolean };
 
 // Real photo when there is one, else the drawing. Free-licence photos carry their required credit.
-export function MachineImage({ type, photo, alt, className = "" }: { type: string; photo?: MachinePhoto | null; alt: string; className?: string }) {
+export function MachineImage({ type, photo, alt, className = "", tag = false, cover = false }: { type: string; photo?: MachinePhoto | null; alt: string; className?: string; tag?: boolean; cover?: boolean }) {
   return (
     <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 to-sky-50 ${className}`}>
       {photo?.url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.url} alt={alt} loading="lazy" className="h-full w-full object-contain" />
+        <img src={photo.url} alt={photo.representative ? `Typical ${alt}` : alt} loading="lazy" decoding="async" className={`h-full w-full ${cover ? "object-cover" : "object-contain"}`} />
       ) : (
         <MachineArt type={type} className="h-3/4 w-3/4" />
       )}
+      {tag && photo?.representative && <span className="absolute bottom-1.5 start-1.5 rounded bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Typical photo</span>}
       {photo?.credit && !photo.license && <span className="absolute bottom-1 end-1 rounded bg-black/50 px-1.5 text-[10px] text-white">{photo.credit}</span>}
     </div>
   );
@@ -99,7 +101,7 @@ export function PhotoCredit({ photo, className = "" }: { photo?: MachinePhoto | 
   if (!photo?.license) return null;
   return (
     <p className={`text-[11px] leading-snug ${className}`}>
-      Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} target="_blank" rel="noopener" className="underline">{photo.credit || "see source"}</a> : photo.credit},{" "}
+      {photo.representative ? "Typical photo of this machine type, not this exact model. " : ""}Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} target="_blank" rel="noopener" className="underline">{photo.credit || "see source"}</a> : photo.credit},{" "}
       {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noopener license" className="underline">{photo.license}</a> : photo.license}
       {photo.sourceUrl?.includes("wikimedia") ? ", via Wikimedia Commons" : ""}
     </p>
