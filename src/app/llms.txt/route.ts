@@ -6,6 +6,7 @@ import { builtInFacts, customFacts } from "@/lib/ai-knowledge";
 import { mergeExtras } from "@/lib/repair-extras";
 import { rzpEnabled } from "@/lib/razorpay";
 import { REPAIR_SERVICES } from "@/lib/seo-content";
+import { INDUSTRIES } from "@/lib/industries";
 
 // https://pcbdukaan.com/llms.txt – a plain-text summary of the shop for AI assistants (ChatGPT, Claude,
 // Perplexity, Gemini, Meta AI…), following the llms.txt proposal (https://llmstxt.org): what PCBDukaan sells,
@@ -65,6 +66,10 @@ async function build() {
     lines.push(`- [${s.name}](${SITE}/pcb-repair/${s.slug}): ${oneLine(s.description)}${price}`);
   }
   lines.push(`- Brand repair pages, e.g. [Yaskawa VFD repair](${SITE}/pcb-repair/vfd-drive-repair/yaskawa), [Delta servo drive repair](${SITE}/pcb-repair/servo-drive-repair/delta), [Siemens PLC repair](${SITE}/pcb-repair/plc-repair/siemens), [Weintek HMI repair](${SITE}/pcb-repair/hmi-repair/weintek), [Mean Well SMPS repair](${SITE}/pcb-repair/smps-repair/mean-well)`);
+  lines.push("");
+
+  lines.push("## Industries served", "");
+  for (const x of INDUSTRIES) lines.push(`- [${x.name}](${SITE}/industries/${x.slug}): ${x.short}`);
   lines.push("");
 
   lines.push("## Buying from PCBDukaan", "");

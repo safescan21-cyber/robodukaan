@@ -15,6 +15,8 @@ import { QuickFacts } from "@/components/QuickFacts";
 import { guidesForService } from "@/lib/repair-guides";
 import { STATES } from "@/lib/locations";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
+import { TrustStrip } from "@/components/TrustStrip";
+import { RepairEstimator } from "@/components/RepairEstimator";
 import { getCaseStudies } from "@/lib/data";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
@@ -112,6 +114,13 @@ async function Service({ params }: Pick<PageProps<"/[lang]/pcb-repair/[service]"
         {s.prices?.length ? <RepairPrices service={s} /> : null}
         <RepairPromise className={s.prices?.length ? "" : "md:col-span-2"} />
       </div>
+
+      <TrustStrip variant="proof" className="mt-6" />
+      {s.prices?.length ? (
+        <div className="mt-6">
+          <RepairEstimator services={[{ slug: s.slug, name: s.name, prices: s.prices }]} initial={s.slug} formHref="/pcb-repair#repair-form" />
+        </div>
+      ) : null}
 
       {guidesForService(s.slug).length > 0 && (
         <section className="mt-6 rounded-md bg-white p-5 ring-1 ring-slate-200">

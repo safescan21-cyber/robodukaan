@@ -7,6 +7,8 @@ import { BOARD_TYPES } from "@/lib/constants";
 import { REPAIR_SERVICES } from "@/lib/seo-content";
 import { getT, alternatesFor } from "@/i18n/server";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
+import { TrustStrip } from "@/components/TrustStrip";
+import { RepairEstimator } from "@/components/RepairEstimator";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -16,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: await alternatesFor("/pcb-repair"),
   };
 }
+
+const ESTIMATOR_SERVICES = REPAIR_SERVICES.map((r) => ({ slug: r.slug, name: r.name, prices: r.prices ?? [] }));
 
 const STEPS = [
   ["📷", "repairPage.s1", "repairPage.s1t"],
@@ -46,9 +50,15 @@ export default async function PcbRepairPage() {
         ))}
       </section>
 
+      <TrustStrip variant="proof" className="mt-6" />
+
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
         <RepairPromise />
         <RepairPrices />
+      </div>
+
+      <div className="mt-6">
+        <RepairEstimator services={ESTIMATOR_SERVICES} />
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">

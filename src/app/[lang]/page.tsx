@@ -8,6 +8,7 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
+import { TrustStrip } from "@/components/TrustStrip";
 import { siteSections } from "@/lib/site-sections";
 import { getCncSettings, hasCaseStudies } from "@/lib/data";
 import { FaultSearch } from "@/components/FaultSearch";
@@ -30,6 +31,10 @@ export default async function HomePage() {
       <h1 className="sr-only">{t("meta.title")}</h1>
       <Suspense fallback={<div className="h-56 animate-pulse rounded-md bg-slate-200 sm:h-72 lg:h-[340px]" />}>
         <Hero />
+      </Suspense>
+
+      <Suspense fallback={<div className="h-20 animate-pulse rounded-md bg-slate-100" />}>
+        <TrustStrip />
       </Suspense>
 
       <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-slate-100" />}>

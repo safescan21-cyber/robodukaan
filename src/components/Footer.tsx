@@ -68,6 +68,7 @@ export async function Footer() {
             <li><Link href="/quick-order" className="hover:text-white">{t("nav.quickOrder")}</Link></li>
             <li><Link href="/bulk-quote" className="hover:text-white">{t("nav.bulkQuote")}</Link></li>
             <li><Link href="/replacement-finder" className="hover:text-white">{t("nav.finder")}</Link></li>
+            <li><Link href="/industries" className="hover:text-white">{t("nav.industries")}</Link></li>
             <li><Link href="/locations" className="hover:text-white">{t("nav.areas")}</Link></li>
             <li><Link href="/repair-partners" className="hover:text-white">{t("nav.partners")}</Link></li>
             <li><Link href="/about" className="hover:text-white">{t("nav.about")}</Link></li>

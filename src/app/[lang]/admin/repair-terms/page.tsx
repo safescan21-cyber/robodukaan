@@ -26,10 +26,14 @@ export default function RepairTermsAdmin() {
       turnaround: s("turnaround"), evaluation: s("evaluation"), evaluationCharge: s("evaluationCharge"),
       noFixNoFee: f.get("noFixNoFee") === "on", pickup: s("pickup"), urgent: s("urgent"),
       googleReviewUrl: s("googleReviewUrl"), googleRating: s("googleRating"), googleReviewCount: s("googleReviewCount"),
+      sinceYear: s("sinceYear"), repairsDone: s("repairsDone"), udyam: s("udyam"),
     } as Partial<RepairExtras>;
     const value = mergeExtras(raw);
     if (raw.googleReviewUrl && !value.googleReviewUrl) return setMsg({ ok: false, text: "The review link must be a Google link (g.page, maps.app.goo.gl or google.com)." });
     if (raw.googleRating && !value.googleRating) return setMsg({ ok: false, text: "Google rating must be like 4.8 (1 to 5)." });
+    if (raw.sinceYear && !value.sinceYear) return setMsg({ ok: false, text: "“In business since” must be a year like 2018." });
+    if (raw.repairsDone && !value.repairsDone) return setMsg({ ok: false, text: "“Boards repaired” must be a number like 1200." });
+    if (raw.udyam && !value.udyam) return setMsg({ ok: false, text: "Udyam number must look like UDYAM-UK-05-0012345." });
     const { error } = await getSupabase().from("site_content").upsert({ key: "repair_terms", value, updated_at: new Date().toISOString() });
     if (error) return setMsg({ ok: false, text: error.message });
     revalidateCatalog();
@@ -69,6 +73,12 @@ export default function RepairTermsAdmin() {
         <div className="grid gap-4 sm:grid-cols-2">
           {text("googleRating", "Your Google rating", "4.8", "Exactly as Google shows it – leave empty to show only the link.")}
           {text("googleReviewCount", "Number of Google reviews", "37")}
+        </div>
+        <h2 className="pt-2 font-semibold">About your business <span className="text-sm font-normal text-slate-500">– shown in the trust strip on the home and repair pages</span></h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text("sinceYear", "In business since (year)", "2018")}
+          {text("repairsDone", "Boards repaired so far", "1200", "Shown as “1,200+ boards repaired”.")}
+          {text("udyam", "MSME / Udyam number", "UDYAM-UK-05-0012345", "Shown as “MSME registered”.")}
         </div>
         <button className={adminButton}>Save</button>
       </form>

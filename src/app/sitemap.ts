@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getAllProductLinks, getShopCategories, getOpenJobs, getCaseStudies, getCncSettings } from "@/lib/data";
 import { AREAS, STATES, isFeaturedArea } from "@/lib/locations";
 import { REPAIR_GUIDES } from "@/lib/repair-guides";
+import { INDUSTRIES } from "@/lib/industries";
 import { DRIVE_BRANDS, codeSlug } from "@/lib/fault-codes";
 import { PCB_LESSONS } from "@/lib/pcb-design";
 import { REPAIR_BRANDS } from "@/lib/repair-brands";
@@ -21,11 +22,11 @@ function langs(path: string) {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [categories, products, jobs, cases, cnc] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings()]);
-  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course"].map((p) => ({
+  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course", "/industries"].map((p) => ({
     url: `${SITE}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : p === "/pcb-repair" || p === "/products" ? 0.9 : 0.4,
-    ...(p === "/locations" || p === "/fault-codes" || p === "/repair-partners" || p === "/repair-case-studies" || p === "/repair-guides" ? {} : { alternates: langs(p) }),
+    ...(p === "/locations" || p === "/fault-codes" || p === "/repair-partners" || p === "/repair-case-studies" || p === "/repair-guides" || p === "/industries" ? {} : { alternates: langs(p) }),
   }));
   return [
     ...pages,
@@ -34,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...STATES.map((s) => ({ url: `${SITE}/locations/${s.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...REPAIR_SERVICES.map((r) => ({ url: `${SITE}/pcb-repair/${r.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...REPAIR_GUIDES.map((g) => ({ url: `${SITE}/repair-guides/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...INDUSTRIES.map((x) => ({ url: `${SITE}/industries/${x.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...cases.map((c) => ({ url: `${SITE}/repair-case-studies/${c.slug}`, lastModified: c.updated_at, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...DRIVE_BRANDS.map((b) => ({ url: `${SITE}/fault-codes/${b.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...DRIVE_BRANDS.flatMap((b) => b.codes.map((c) => ({ url: `${SITE}/fault-codes/${b.slug}/${codeSlug(c)}`, changeFrequency: "monthly" as const, priority: 0.5 }))),
