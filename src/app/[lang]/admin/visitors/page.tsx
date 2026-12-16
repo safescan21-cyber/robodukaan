@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 import { revalidateCatalog } from "@/lib/admin";
+import { VisitorAnalytics } from "./Analytics";
 
 type Live = {
   online: number; online_logged_in: number; today_visitors: number; today_product_views: number;
@@ -66,10 +67,13 @@ export default function VisitorsPage() {
     <div className="rounded-md bg-white p-4 ring-1 ring-slate-200"><p className="text-xs uppercase text-slate-500">{label}</p><p className="text-2xl font-bold">{value}</p>{hint && <p className="text-xs text-slate-500">{hint}</p>}</div>
   );
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Visitors <span className="ms-1 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500 align-middle" aria-hidden="true" /></h1>
-        <Link href="/admin/interested" className="text-sm font-semibold text-brand-700 hover:underline">Interested customers →</Link>
+        <div className="flex gap-4 text-sm font-semibold">
+          <a href="#analytics" className="text-brand-700 hover:underline">Analytics: location, sources, pages ↓</a>
+          <Link href="/admin/interested" className="text-brand-700 hover:underline">Interested customers →</Link>
+        </div>
       </div>
       <p className="text-sm text-slate-600">Live view – updates every 30 seconds. Admins are not counted. Visitors who are not logged in are anonymous.</p>
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
@@ -132,6 +136,7 @@ export default function VisitorsPage() {
           </div>
         </>
       )}
+      <VisitorAnalytics />
     </div>
   );
 }

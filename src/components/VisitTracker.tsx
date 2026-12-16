@@ -9,6 +9,30 @@ import { getSupabase } from "@/lib/supabase-browser";
 // the tab is closed. Bots and automated browsers are skipped. Failures are silent.
 const BOT = /bot|crawl|spider|slurp|lighthouse|headless|preview|monitor/i;
 
+// Where this visit came from: the referring page and campaign tags of the first page, kept for the session.
+function origin() {
+  try {
+    const saved = sessionStorage.getItem("pd_from");
+    if (saved) return JSON.parse(saved) as Record<string, string>;
+    const q = new URLSearchParams(location.search);
+    const o = { r: document.referrer, us: q.get("utm_source") ?? "", um: q.get("utm_medium") ?? "", uc: q.get("utm_campaign") ?? "" };
+    sessionStorage.setItem("pd_from", JSON.stringify(o));
+    return o;
+  } catch {
+    return {};
+  }
+}
+
+// Page view with location, source and device for Admin → Visitors → Analytics (worked out on the server).
+function logPage(id: string, path: string) {
+  try {
+    const body = JSON.stringify({ s: id, p: path, w: window.innerWidth, ...origin() });
+    if (!navigator.sendBeacon?.("/api/visit", new Blob([body], { type: "text/plain" }))) {
+      fetch("/api/visit", { method: "POST", body, keepalive: true }).catch(() => {});
+    }
+  } catch { /* ignore */ }
+}
+
 function sessionId() {
   try {
     let id = sessionStorage.getItem("pd_visit");
@@ -25,9 +49,14 @@ export function VisitTracker() {
     if (typeof navigator === "undefined" || navigator.webdriver || BOT.test(navigator.userAgent)) return;
     const id = sessionId();
     if (!id) return;
+    origin();
+    let logged = false;
     const send = () => {
       if (document.visibilityState !== "visible") return;
-      getSupabase().rpc("track_visit", { p_session: id, p_path: pathname }).then(() => {}, () => {});
+      getSupabase().rpc("track_visit", { p_session: id, p_path: pathname }).then(({ error }) => {
+        // Once per page, after the session is counted (admins and bots never get this far).
+        if (!error && !logged) { logged = true; logPage(id, pathname); }
+      }, () => {});
     };
     send();
     const t = setInterval(send, 60_000);
