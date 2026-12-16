@@ -1,5 +1,6 @@
 "use client";
 
+import { poNumber } from "@/lib/po-number";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
@@ -52,7 +53,7 @@ export function VendorAssign({ order, onChange }: { order: Order; onChange: () =
   function whatsappLink(vendor: Vendor | null | undefined, link: string) {
     if (!vendor?.whatsapp) return null;
     const items = (order.order_items ?? []).map((i) => `• ${i.name} × ${i.quantity}`).join("\n");
-    const text = `Hello ${vendor.contact_name || vendor.company_name},\nNew PCBDukaan order ${order.order_number} to dispatch:\n${items}\nShip to: ${order.customer_name}, ${order.city} – ${order.pincode}\n\nFull details and "Mark dispatched" button:\n${link}`;
+    const text = `Dear ${vendor.contact_name || vendor.company_name},\nPlease find Purchase Order ${poNumber(order.order_number)} from PCBDukaan Pvt Ltd for direct dispatch to our customer:\n${items}\nShip to: ${order.customer_name}, ${order.city} – ${order.pincode}\n\nView, download (PDF) and accept the purchase order, then confirm dispatch with courier and AWB:\n${link}\n\nRegards,\nPurchase department, PCBDukaan Pvt Ltd`;
     return `https://wa.me/${vendor.whatsapp}?text=${encodeURIComponent(text)}`;
   }
 

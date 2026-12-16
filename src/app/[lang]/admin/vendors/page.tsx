@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
+import { INDIAN_STATES } from "@/lib/constants";
 import { adminField } from "@/lib/admin";
 import type { Vendor } from "@/lib/types";
 
@@ -64,6 +65,10 @@ export default function VendorsPage() {
       email: get("email").toLowerCase() || null,
       whatsapp: get("whatsapp") ? digits(get("whatsapp")) : null,
       city: get("city") || null,
+      // GSTIN / address / state (update 038) – only sent when filled in or already set, so saving still works before the update.
+      ...(get("gstin") || (editing !== "new" && editing?.gstin) ? { gstin: get("gstin").toUpperCase() || null } : {}),
+      ...(get("address") || (editing !== "new" && editing?.address) ? { address: get("address") || null } : {}),
+      ...(get("state") || (editing !== "new" && editing?.state) ? { state: get("state") || null } : {}),
       ...(get("phone") || (editing !== "new" && editing?.phone) ? { phone: get("phone") || null } : {}),
       ...(get("website") || (editing !== "new" && editing?.website) ? { website: get("website") || null } : {}),
       notes: get("notes") || null,
@@ -73,7 +78,7 @@ export default function VendorsPage() {
     const { error } = editing === "new" || !editing
       ? await supabase.from("vendors").insert(values)
       : await supabase.from("vendors").update(values).eq("id", editing.id);
-    if (error) return setError(/whatsapp/.test(error.message) ? "WhatsApp number: 10-digit mobile number (or with 91 in front)." : /email/.test(error.message) ? "Please check the email address." : /website/.test(error.message) ? "Website must start with https://" : error.message);
+    if (error) return setError(/whatsapp/.test(error.message) ? "WhatsApp number: 10-digit mobile number (or with 91 in front)." : /email/.test(error.message) ? "Please check the email address." : /website/.test(error.message) ? "Website must start with https://" : /gstin/.test(error.message) ? "GSTIN must be 15 characters, e.g. 05ABCDE1234F1Z5." : error.message);
     setEditing(null);
     load();
   }
@@ -97,7 +102,10 @@ export default function VendorsPage() {
           <label className="text-sm font-medium">WhatsApp number<input name="whatsapp" inputMode="tel" maxLength={16} placeholder="98765 43210" defaultValue={v?.whatsapp ?? ""} className={adminField} /></label>
           <label className="text-sm font-medium">Phone (calls)<input name="phone" maxLength={40} defaultValue={v?.phone ?? ""} placeholder="+91 …" className={adminField} /></label>
           <label className="text-sm font-medium">Website<input name="website" type="url" maxLength={300} defaultValue={v?.website ?? ""} placeholder="https://…" className={adminField} /></label>
+          <label className="text-sm font-medium sm:col-span-2">Address (printed on purchase orders)<textarea name="address" rows={2} maxLength={400} defaultValue={v?.address ?? ""} className={adminField} /></label>
           <label className="text-sm font-medium">City<input name="city" maxLength={80} defaultValue={v?.city ?? ""} className={adminField} /></label>
+          <label className="text-sm font-medium">State<select name="state" defaultValue={v?.state ?? ""} className={adminField}><option value="">–</option>{INDIAN_STATES.map((st) => <option key={st}>{st}</option>)}</select></label>
+          <label className="text-sm font-medium">GSTIN<input name="gstin" maxLength={15} placeholder="05ABCDE1234F1Z5" defaultValue={v?.gstin ?? ""} className={`${adminField} uppercase`} /></label>
           <label className="flex items-center gap-2 self-end text-sm font-medium"><input name="is_active" type="checkbox" defaultChecked={v?.is_active ?? true} /> Active (can receive orders – only after they agreed)</label>
           <label className="text-sm font-medium sm:col-span-2">Notes (what they supply, terms…)<textarea name="notes" rows={2} maxLength={1000} defaultValue={v?.notes ?? ""} className={adminField} /></label>
           <div className="flex gap-2 sm:col-span-2">

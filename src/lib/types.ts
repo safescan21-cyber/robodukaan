@@ -291,6 +291,9 @@ export type Vendor = {
   phone?: string | null;
   website?: string | null;
   city: string | null;
+  gstin?: string | null;
+  address?: string | null;
+  state?: string | null;
   notes: string | null;
   is_active: boolean;
   created_at: string;
@@ -325,13 +328,14 @@ export type VendorOrderView = {
   vendor_note: string | null;
   admin_note: string | null;
   vendor: string;
+  vendor_details?: { company_name: string; contact_name: string | null; gstin: string | null; address: string | null; city: string | null; state: string | null; email: string | null; phone: string | null };
   order_number: string;
   order_date: string;
   order_status: OrderStatus;
   ship_to: { name: string; phone: string; address: string; city: string; state: string; pincode: string; company: string | null; gstin: string | null };
   notes: string | null;
   cod_amount: number | null;
-  items: { name: string; sku: string; quantity: number }[];
+  items: { name: string; sku: string; quantity: number; hsn?: string | null }[];
 };
 
 export type RepairHistoryEntry = { status: RepairStatus; at: string };

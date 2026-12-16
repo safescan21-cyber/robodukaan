@@ -463,20 +463,31 @@ function vendorShipTo(v: VendorOrderView) {
   return `<p style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:6px;font-size:14px"><b>Ship to:</b><br><b>${esc(s.name)}</b>${s.company ? ` (${esc(s.company)})` : ""}<br>${esc(s.address)}<br>${esc(s.city)}, ${esc(s.state)} – ${esc(s.pincode)}<br>📞 ${esc(s.phone)}</p>`;
 }
 
-// Admin assigned an order to a vendor: the vendor gets the order and their private link.
+// Admin assigned an order to a vendor: the vendor gets an official purchase order (PDF attached) and
+// their private link to accept it and mark it dispatched.
 export async function sendVendorAssignmentEmail(vendor: Pick<Vendor, "company_name" | "contact_name" | "email">, v: VendorOrderView, link: string) {
   if (!vendor.email) return false;
-  const cod = v.cod_amount ? `<p style="margin:12px 0;padding:10px 12px;background:#fff7ed;border-radius:6px"><b>Cash on delivery:</b> collect ${formatINR2(v.cod_amount)} from the customer.</p>` : "";
-  return send(vendor.email, `New order to dispatch: ${v.order_number} – PCBDukaan`,
-    layout(`New order ${v.order_number} to dispatch`,
-      `<p>Hello ${esc(vendor.contact_name || vendor.company_name)},</p>
-<p>PCBDukaan has assigned this order to <b>${esc(vendor.company_name)}</b>. Please pack and dispatch it, then mark it dispatched with the courier and tracking number using the button below.</p>
+  const company = await getCompany();
+  const { poNumber, purchaseOrderPdf } = await import("./po-pdf");
+  const po = poNumber(v.order_number);
+  const pdf = await purchaseOrderPdf(company, v).catch(() => null);
+  const cod = v.cod_amount ? `<p style="margin:12px 0;padding:10px 12px;background:#fff7ed;border-radius:6px"><b>Cash on delivery:</b> book as COD and collect ${formatINR2(v.cod_amount)} from the customer.</p>` : `<p style="margin:12px 0;font-size:14px"><b>Payment:</b> prepaid order – do not collect money from the customer.</p>`;
+  const terms = company.poTerms.split("\n").map((t) => t.trim()).filter(Boolean);
+  return send(vendor.email, `Purchase Order ${po} – ${company.companyName}`,
+    layout(`Purchase Order ${po}`,
+      `<p>Dear ${esc(vendor.contact_name || vendor.company_name)},</p>
+<p>Please find our purchase order <b>${esc(po)}</b> dated ${esc(new Date(v.assigned_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }))} for <b>${esc(vendor.company_name)}</b>${pdf ? " (PDF attached)" : ""}. Kindly supply the goods below and dispatch them <b>directly to our customer</b> at the delivery address shown.</p>
 ${vendorItems(v.items)}${vendorShipTo(v)}${cod}
-${v.admin_note ? `<p style="font-size:14px"><b>Note from PCBDukaan:</b> ${esc(v.admin_note)}</p>` : ""}
+${v.admin_note ? `<p style="font-size:14px"><b>Instructions:</b> ${esc(v.admin_note)}</p>` : ""}
 ${v.notes ? `<p style="font-size:14px"><b>Customer note:</b> ${esc(v.notes)}</p>` : ""}
-<p style="font-size:13px;color:#64748b">Keep this email private – the button is your personal link for this order.</p>`,
-      { label: "Open order & mark dispatched", href: link }),
-    adminEmail() || undefined);
+<p style="font-size:14px"><b>Next steps:</b> 1. Accept the order with the button below. 2. Dispatch it. 3. Mark it dispatched with the courier name and AWB number.</p>
+<p style="font-size:13px;margin-top:14px"><b>Bill to:</b> ${esc(company.companyName)}, ${esc(company.address.replace(/\n/g, ", "))}${company.gstin ? ` · GSTIN ${esc(company.gstin)}` : ""} – please quote ${esc(po)} on your invoice.</p>
+${terms.length ? `<p style="font-size:12px;color:#475569;margin-top:14px"><b>Terms & conditions</b></p><ol style="font-size:12px;color:#475569;padding-left:18px;margin:4px 0">${terms.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
+<p style="font-size:13px;margin-top:14px">Regards,<br><b>For ${esc(company.companyName)}</b><br>Purchase department · ${esc(company.email)}${company.phone ? ` · ${esc(company.phone)}` : ""}</p>
+<p style="font-size:12px;color:#64748b">This is a computer-generated purchase order. Keep this email private – the button is your personal link for this order.</p>`,
+      { label: "View & accept purchase order", href: link }),
+    company.email || adminEmail() || undefined,
+    pdf ? [{ filename: `${po}.pdf`, content: pdf, contentType: "application/pdf" }] : undefined);
 }
 
 // The vendor accepted / declined / dispatched: tell the admin.

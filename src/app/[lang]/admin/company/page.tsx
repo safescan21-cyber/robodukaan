@@ -22,7 +22,7 @@ export default function CompanyAdmin() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
-    const raw = { companyName: get("companyName"), address: get("address"), state: get("state"), gstin: get("gstin").toUpperCase(), pan: get("pan").toUpperCase(), phone: get("phone"), email: get("email"), quoteValidDays: get("quoteValidDays"), quoteTerms: get("quoteTerms") };
+    const raw = { companyName: get("companyName"), address: get("address"), state: get("state"), gstin: get("gstin").toUpperCase(), pan: get("pan").toUpperCase(), phone: get("phone"), email: get("email"), quoteValidDays: get("quoteValidDays"), quoteTerms: get("quoteTerms"), poTerms: get("poTerms") };
     const problems = companyProblems(raw);
     if (problems.length) return setMsg({ ok: false, text: problems.join(" · ") });
     const value = cleanCompany(raw);
@@ -74,6 +74,9 @@ export default function CompanyAdmin() {
         </div>
         <label className="block text-sm font-medium">Quotation terms <span className="font-normal text-slate-500">(one per line)</span>
           <textarea name="quoteTerms" rows={5} defaultValue={c.quoteTerms} maxLength={1500} className={adminField} />
+        </label>
+        <label className="block text-sm font-medium">Purchase order terms for vendors <span className="font-normal text-slate-500">(one per line – printed on every purchase order sent to a vendor)</span>
+          <textarea name="poTerms" rows={7} defaultValue={c.poTerms} maxLength={2500} className={adminField} />
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button className={adminButton}>Save</button>

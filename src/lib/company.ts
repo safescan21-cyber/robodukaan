@@ -12,6 +12,7 @@ export type Company = {
   email: string;
   quoteValidDays: number;
   quoteTerms: string;   // one term per line, printed on quotations
+  poTerms: string;      // one term per line, printed on purchase orders sent to vendors
 };
 
 export const DEFAULT_COMPANY: Company = {
@@ -28,6 +29,15 @@ export const DEFAULT_COMPANY: Company = {
     "Delivery: free on orders from ₹499, otherwise ₹49. Usually dispatched within 1–2 working days for in-stock items.",
     "Payment: online at checkout or cash on delivery where available. Company orders: advance payment against proforma invoice.",
     "Prices and stock are confirmed at the time of order.",
+  ].join("\n"),
+  poTerms: [
+    "Supply genuine, new and tested goods exactly as described in this purchase order. Any change of make, model or quantity needs our written approval before dispatch.",
+    "Dispatch within 2 working days of accepting this order, directly to the delivery address shown, and share the courier name and AWB/tracking number through the order link.",
+    "Deliver in our name: do not put your invoice, price list, catalogue or company branding inside the parcel. Pack securely to prevent transit damage.",
+    "Raise your GST tax invoice on the billing company shown above (not on the end customer), quoting this purchase order number, and email it to us.",
+    "Goods found damaged, defective or not as ordered will be returned at the supplier's cost.",
+    "Rates and payment terms as agreed with PCBDukaan. Cash on delivery, where shown, is collected for PCBDukaan and must be settled against our account.",
+    "Keep the customer's details confidential and do not contact the customer directly.",
   ].join("\n"),
 };
 
@@ -54,6 +64,7 @@ export function cleanCompany(raw: unknown): Company {
     email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : DEFAULT_COMPANY.email,
     quoteValidDays: days >= 1 && days <= 90 ? days : DEFAULT_COMPANY.quoteValidDays,
     quoteTerms: has("quoteTerms") ? str(v.quoteTerms, 1500) : DEFAULT_COMPANY.quoteTerms,
+    poTerms: has("poTerms") && str(v.poTerms, 2500) ? str(v.poTerms, 2500) : DEFAULT_COMPANY.poTerms,
   };
 }
 
