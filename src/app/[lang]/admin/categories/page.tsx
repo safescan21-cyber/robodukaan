@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CATEGORY_PHOTOS, categoryPhoto } from "@/lib/category-photos";
 import { getSupabase } from "@/lib/supabase-browser";
 import { adminButton, adminField, revalidateCatalog, uploadImage } from "@/lib/admin";
 import { CATEGORY_ICONS } from "@/lib/constants";
@@ -86,12 +87,24 @@ export default function AdminCategoriesPage() {
           </label>
           <label className="text-sm font-medium">HSN code<input name="hsn_code" defaultValue={current?.hsn_code ?? ""} placeholder="e.g. 8543 90 00" className={adminField} /></label>
           <label className="text-sm font-medium">Sort order<input name="sort_order" type="number" defaultValue={current?.sort_order ?? (categories?.length ?? 0) + 1} className={adminField} /></label>
-          <label className="text-sm font-medium">Image (optional, replaces the icon)<input name="image" type="file" accept="image/*" className={adminField} /></label>
+          <div className="text-sm font-medium">
+            <label>Photo for the &ldquo;Shop by category&rdquo; tile<input name="image" type="file" accept="image/*" className={adminField} /></label>
+            {current && (() => {
+              const shown = categoryPhoto(current);
+              return shown ? (
+                <span className="mt-2 flex items-center gap-2 text-xs font-normal text-slate-500">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={shown.url} alt="" className="h-12 w-16 rounded object-cover ring-1 ring-slate-200" />
+                  {shown.isDefault ? "Now showing our default photo – upload your own to replace it." : "Now showing your photo."}
+                </span>
+              ) : <span className="mt-1 block text-xs font-normal text-slate-500">No photo yet – the icon is shown. A landscape photo (4:3) looks best.</span>;
+            })()}
+          </div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" name="is_hidden" defaultChecked={current?.is_hidden ?? false} className="h-4 w-4" />
             Hide from the shop (this category and all its products disappear for visitors until you untick this)
           </label>
-          {current?.image_url && <label className="flex items-center gap-2 self-end text-sm"><input type="checkbox" name="remove_image" className="h-4 w-4" />Remove current image</label>}
+          {current?.image_url && <label className="flex items-center gap-2 self-end text-sm"><input type="checkbox" name="remove_image" className="h-4 w-4" />Remove my photo{CATEGORY_PHOTOS[current.slug] ? " (go back to the default photo)" : ""}</label>}
           <div className="flex gap-2 sm:col-span-2">
             <button className={adminButton}>Save</button>
             <button type="button" onClick={() => setEditing(null)} className="rounded-md px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
@@ -104,7 +117,7 @@ export default function AdminCategoriesPage() {
           <li key={c.id} className="flex items-center gap-4 px-4 py-3 text-sm">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-brand-600">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {c.image_url ? <img src={c.image_url} alt="" className="h-full w-full object-cover" /> : <CategoryIcon name={c.icon} className="h-5 w-5" />}
+              {categoryPhoto(c) ? <img src={categoryPhoto(c)!.url} alt="" className="h-full w-full object-cover" /> : <CategoryIcon name={c.icon} className="h-5 w-5" />}
             </span>
             <span className="flex-1"><span className="font-semibold">{c.name}</span>{c.is_hidden && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">Hidden from shop</span>}<span className="block text-xs text-slate-500">/{c.slug} · order {c.sort_order}{c.hsn_code ? ` · HSN ${c.hsn_code}` : ""}</span></span>
             <button onClick={() => setEditing(c)} className="text-xs font-semibold text-brand-700 hover:underline">Edit</button>

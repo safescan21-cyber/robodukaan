@@ -4,6 +4,7 @@
 #   bash write-override.sh /opt/supabase
 # - every port only on 127.0.0.1 (nginx publishes the API with https)
 # - login emails: 6-digit codes with PCBDukaan subjects and layouts (kept in the server's storage)
+# - Google login when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are set in .env
 set -euo pipefail
 SB_DIR="${1:-/opt/supabase}"
 GW_PORT="${GW_PORT:-8100}"
@@ -33,6 +34,16 @@ services:
       GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: "$TEMPLATES_URL/magic-link.html"
       GOTRUE_MAILER_TEMPLATES_RECOVERY: "$TEMPLATES_URL/recovery.html"
 YML
+# "Continue with Google": only when the Google keys are in .env (see set-google-login.sh). docker compose reads
+# them from .env, so the secret is never written into this file.
+if grep -q '^GOOGLE_CLIENT_ID=..' .env && grep -q '^GOOGLE_CLIENT_SECRET=..' .env; then
+  cat >> docker-compose.pcbdukaan.yml <<'YML'
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+YML
+fi
 # COMPOSE_FILE must list docker-compose.yml first and include ours (keep any other files already listed).
 cur=$(grep '^COMPOSE_FILE=' .env | head -1 | cut -d= -f2- | tr -d '"' || true)
 [ -n "$cur" ] || cur="docker-compose.yml"

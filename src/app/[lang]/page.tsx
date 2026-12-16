@@ -1,4 +1,5 @@
 import Link from "@/i18n/client";
+import { categoryPhoto, photoCredits } from "@/lib/category-photos";
 import { Suspense } from "react";
 import { getBanners, getCategories, getShopCategories, getProductRow } from "@/lib/data";
 import { ProductGridSkeleton, ProductRow, SectionHeading } from "@/components/ProductCard";
@@ -179,21 +180,41 @@ async function Categories() {
   return (
     <section>
       <SectionHeading title={t("home.shopByCategory")} href="/products" />
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-        {categories.map((c, i) => (
-          <Link key={c.id} href={`/category/${c.slug}`} className="group flex flex-col items-center gap-3 rounded-xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-500 sm:p-4">
-            <span className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl transition group-hover:scale-105 sm:h-16 sm:w-16 ${TILE[i % TILE.length]}`}>
-              {c.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.image_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <CategoryIcon name={c.icon} className="h-8 w-8" />
-              )}
-            </span>
-            <span className="text-xs font-semibold leading-tight text-slate-700 group-hover:text-brand-700 sm:text-sm">{c.name}</span>
-          </Link>
-        ))}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {categories.map((c, i) => {
+          const photo = categoryPhoto(c);
+          return (
+            <Link key={c.id} href={`/category/${c.slug}`} className="group relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-1 hover:shadow-xl hover:ring-brand-500">
+              <span className="relative block aspect-[4/3] overflow-hidden bg-slate-100">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo.url} alt={c.name} loading={i < 6 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
+                ) : (
+                  <span className={`flex h-full w-full items-center justify-center ${TILE[i % TILE.length]}`}><CategoryIcon name={c.icon} className="h-12 w-12" /></span>
+                )}
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent opacity-80 transition group-hover:opacity-100" />
+                {photo && (
+                  <span aria-hidden="true" className={`absolute bottom-2 start-2 flex h-8 w-8 items-center justify-center rounded-lg shadow-md ring-2 ring-white ${TILE[i % TILE.length]}`}>
+                    <CategoryIcon name={c.icon} className="h-5 w-5" />
+                  </span>
+                )}
+              </span>
+              <span className="flex flex-1 items-center justify-between gap-2 px-3 py-2.5">
+                <span className="text-xs font-bold leading-tight text-slate-800 group-hover:text-brand-700 sm:text-sm">{c.name}</span>
+                <span aria-hidden="true" className="text-brand-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 rtl:-scale-x-100">→</span>
+              </span>
+            </Link>
+          );
+        })}
       </div>
+      {photoCredits(categories).length > 0 && (
+        <p className="mt-2 text-[11px] leading-snug text-slate-400">
+          Category photos via Wikimedia Commons:{" "}
+          {photoCredits(categories).map((p, i) => (
+            <span key={p.name}>{i > 0 ? " · " : ""}{p.name} – <a href={p.sourceUrl} target="_blank" rel="noopener" className="underline hover:text-slate-600">{p.credit}</a>, {p.licenseUrl ? <a href={p.licenseUrl} target="_blank" rel="noopener license" className="underline hover:text-slate-600">{p.license}</a> : p.license}</span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

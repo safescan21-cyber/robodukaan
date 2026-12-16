@@ -41,7 +41,8 @@ fi
 envok() {
   docker inspect supabase-auth --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null > /tmp/pcbdukaan-auth-env
   grep -q '^GOTRUE_MAILER_SUBJECTS_MAGIC_LINK=.*PCBDukaan login code' /tmp/pcbdukaan-auth-env \
-    && grep -q "^GOTRUE_MAILER_TEMPLATES_MAGIC_LINK=$TPL_URL/magic-link.html" /tmp/pcbdukaan-auth-env
+    && grep -q "^GOTRUE_MAILER_TEMPLATES_MAGIC_LINK=$TPL_URL/magic-link.html" /tmp/pcbdukaan-auth-env \
+    && { ! grep -q '^GOOGLE_CLIENT_ID=..' .env || grep -q '^GOTRUE_EXTERNAL_GOOGLE_ENABLED=true' /tmp/pcbdukaan-auth-env; }
 }
 fetchok() { docker exec supabase-auth sh -c "wget -q -T 8 -O- $TPL_URL/magic-link.html" 2>/dev/null | grep -q 'Token'; }
 

@@ -6,6 +6,7 @@ import { useI18n, useRouter } from "@/i18n/client";
 import { getSupabase } from "@/lib/supabase-browser";
 import { postAsUser } from "@/lib/api-client";
 import { AuthCard, authButton, authField } from "@/components/AuthCard";
+import { GoogleLogin } from "@/components/GoogleLogin";
 import { OtpInput } from "@/components/OtpInput";
 
 export default function RegisterPage() {
@@ -103,6 +104,7 @@ export default function RegisterPage() {
       subtitle={t("register.subtitle")}
       footer={<>{t("register.haveAccount")} <Link href="/login" className="font-semibold text-brand-700 hover:underline">{t("auth.login")}</Link></>}
     >
+      <GoogleLogin />
       <form onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm font-medium">{t("form.fullName")}<input name="name" required minLength={2} autoComplete="name" className={authField} /></label>
         <label className="block text-sm font-medium">{t("form.mobileNumber")}<input name="phone" type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" placeholder={t("form.mobilePh")} autoComplete="tel" className={authField} /></label>

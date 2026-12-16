@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { safeNextPath } from "@/lib/next-path";
 import { AuthCard, authButton, authField } from "@/components/AuthCard";
 import { OtpInput } from "@/components/OtpInput";
+import { GoogleLogin } from "@/components/GoogleLogin";
 
 type Mode = "code" | "password";
 
@@ -97,6 +98,7 @@ export default function LoginPage() {
           {t("login.blocked")}
         </p>
       )}
+      <GoogleLogin />
       <div className="-mt-2 mb-5 flex">{tab("code", t("login.tabCode"))}{tab("password", t("login.tabPassword"))}</div>
 
       {mode === "code" ? (
