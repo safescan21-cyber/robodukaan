@@ -7,9 +7,11 @@ import { FREE_SHIPPING_FROM, gstFor, SHIPPING_FEE } from "@/lib/format";
 // → "Enter a link to your file": https://pcbdukaan.com/google-merchant-feed.xml (daily fetch).
 //
 // Rules (match what the product page shows, or Google disapproves the item):
-// • Only active products with a real price (> 0) and a photo. "Price on request" items (SMC etc.)
+// • Only active products with a real price (> 0). "Price on request" items (SMC etc.)
 //   and products in categories the admin hid are left out (hidden ones are already blocked by the database).
 // • Prices in India must include tax → price + 18% GST, same as the product page and its JSON-LD.
+// • A product without a photo is still listed: Merchant Center then shows it as "Missing image" so the
+//   admin knows which ones need a photo (Admin → Products); it goes live once a photo is uploaded.
 // • Shipping: free from ₹499 (before GST), otherwise ₹49 + GST – the checkout rule for a single item.
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com").replace(/\/$/, "");
 
@@ -83,7 +85,7 @@ function item(p: Row) {
     `<g:title>${esc(title)}</g:title>`,
     `<g:description>${esc(description)}</g:description>`,
     `<g:link>${esc(`${SITE}/products/${p.slug}`)}</g:link>`,
-    `<g:image_link>${esc(photos[0])}</g:image_link>`,
+    photos[0] ? `<g:image_link>${esc(photos[0])}</g:image_link>` : "",
     ...photos.slice(1, 11).map((u) => `<g:additional_image_link>${esc(u)}</g:additional_image_link>`),
     `<g:availability>${p.stock > 0 ? "in_stock" : "out_of_stock"}</g:availability>`,
     `<g:price>${money(price + gstFor(price))}</g:price>`,
@@ -97,7 +99,7 @@ function item(p: Row) {
 }
 
 export async function GET() {
-  const products = (await feedProducts()).filter((p) => p.slug && (p.images?.some(Boolean) || p.image_url));
+  const products = (await feedProducts()).filter((p) => p.slug);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
 <channel>
