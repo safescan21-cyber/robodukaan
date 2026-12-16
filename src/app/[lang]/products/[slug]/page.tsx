@@ -12,6 +12,8 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductRow, SectionHeading } from "@/components/ProductCard";
 import { ProductGallery } from "@/components/ProductGallery";
+import { PhotoCredit } from "@/components/MachineArt";
+import { typicalProductPhoto } from "@/lib/product-photos";
 import { Tabs } from "@/components/Tabs";
 import { ProductReviews } from "@/components/ProductReviews";
 import { WishlistButton } from "@/components/WishlistButton";
@@ -68,6 +70,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
   const specs = Object.entries(product.specs ?? {});
   const images = [...product.images, ...(product.image_url && !product.images.includes(product.image_url) ? [product.image_url] : [])];
   const icon = product.category?.icon ?? "chip";
+  // No photo uploaded yet → a credited "typical photo" (never put in the Google JSON-LD below).
+  const typical = typicalProductPhoto(product.slug);
   // Price on request (price 0): no cart, no delivery estimate; the Request price form is the main action.
   const por = onRequest(product);
 
@@ -213,7 +217,10 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
       />
 
       <div className="grid gap-8 rounded-md bg-white p-4 ring-1 ring-slate-200 sm:p-6 lg:grid-cols-2">
-        <ProductGallery images={images} videos={product.videos} icon={icon} name={product.name} />
+        <div>
+          <ProductGallery images={images.length ? images : typical ? [typical.url] : []} videos={product.videos} icon={icon} name={product.name} />
+          {!images.length && typical && <PhotoCredit photo={{ ...typical, representative: true }} kind="product" className="mt-2 text-slate-500" />}
+        </div>
 
         <div>
           {product.is_new_arrival && <span className="mb-1 inline-block rounded bg-emerald-600 px-2 py-0.5 text-[11px] font-bold uppercase text-white">{t("product.newBadge")}</span>}

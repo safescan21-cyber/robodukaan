@@ -97,11 +97,11 @@ export function MachineImage({ type, photo, alt, className = "", tag = false, co
 }
 
 // Licence credit line for free-licence photos (e.g. "Photo: A. Walbert, CC BY-SA 3.0, via Wikimedia Commons").
-export function PhotoCredit({ photo, className = "" }: { photo?: MachinePhoto | null; className?: string }) {
+export function PhotoCredit({ photo, className = "", kind = "machine" }: { photo?: MachinePhoto | null; className?: string; kind?: "machine" | "product" }) {
   if (!photo?.license) return null;
   return (
     <p className={`text-[11px] leading-snug ${className}`}>
-      {photo.representative ? "Typical photo of this machine type, not this exact model. " : ""}Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} target="_blank" rel="noopener" className="underline">{photo.credit || "see source"}</a> : photo.credit},{" "}
+      {photo.representative ? (kind === "product" ? "Typical photo of this kind of product – the item you receive may look different. " : "Typical photo of this machine type, not this exact model. ") : ""}Photo: {photo.sourceUrl ? <a href={photo.sourceUrl} target="_blank" rel="noopener" className="underline">{photo.credit || "see source"}</a> : photo.credit},{" "}
       {photo.licenseUrl ? <a href={photo.licenseUrl} target="_blank" rel="noopener license" className="underline">{photo.license}</a> : photo.license}
       {photo.sourceUrl?.includes("wikimedia") ? ", via Wikimedia Commons" : ""}
     </p>

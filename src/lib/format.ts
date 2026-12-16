@@ -1,3 +1,5 @@
+import { typicalProductPhoto } from "./product-photos";
+
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -33,8 +35,9 @@ export function shippingFor(subtotal: number) {
   return subtotal >= FREE_SHIPPING_FROM || subtotal === 0 ? 0 : SHIPPING_FEE;
 }
 
-export function productImage(p: { images?: string[] | null; image_url?: string | null }) {
-  return p.images?.find(Boolean) ?? p.image_url ?? null;
+// The product's own photo; if it has none yet, a typical photo of that kind of product (lib/product-photos.ts).
+export function productImage(p: { images?: string[] | null; image_url?: string | null; slug?: string | null }) {
+  return p.images?.find(Boolean) ?? p.image_url ?? typicalProductPhoto(p.slug)?.url ?? null;
 }
 
 export function formatDate(value: string) {
