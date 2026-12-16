@@ -58,14 +58,14 @@ export function CncFinder({ items, makers, photos = {} }: { items: FinderItem[];
     <div>
       {/* Type and maker chips */}
       <div className="space-y-2.5">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Machine type">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Machine type">
           {TYPES.filter(([v]) => !v || typeCounts[v]).map(([v, l]) => (
             <button key={v || "all"} type="button" aria-pressed={type === v} onClick={() => setType(v)} className={chip(type === v)}>
               {l}{v ? <span className={`ms-1.5 text-xs ${type === v ? "text-white/80" : "text-slate-400"}`}>{typeCounts[v]}</span> : null}
             </button>
           ))}
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Manufacturer">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Manufacturer">
           <button type="button" aria-pressed={!maker} onClick={() => setMaker("")} className={chip(!maker)}>All makers</button>
           {makers.filter((m) => makerCounts[m.slug]).map((m) => (
             <button key={m.slug} type="button" aria-pressed={maker === m.slug} onClick={() => setMaker(maker === m.slug ? "" : m.slug)} className={chip(maker === m.slug)}>
