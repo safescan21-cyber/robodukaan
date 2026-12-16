@@ -52,7 +52,9 @@ async function build() {
 
   lines.push("## Shop categories", "");
   for (const c of categories) lines.push(`- [${c.name}](${SITE}/category/${c.slug})${c.description ? `: ${oneLine(c.description)}` : ""}`);
-  lines.push(`- [All products](${SITE}/products) · [Search](${SITE}/products?q=) · [Quick order by part numbers](${SITE}/quick-order) · [Bulk quote](${SITE}/bulk-quote)`, "");
+  lines.push(`- [All products](${SITE}/products): full catalogue with search, brand and price filters`);
+  lines.push(`- [Replacement part finder](${SITE}/replacement-finder): search by other brands' part numbers (Omron, Siemens, Mean Well …)`);
+  lines.push(`- [Quick order by part numbers](${SITE}/quick-order) · [Bulk quotes for factories and OEMs](${SITE}/bulk-quote)`, "");
 
   lines.push("## PCB repair services (component level, India-wide by courier)", "");
   lines.push(abs(pick("PCB repair service")), "");
@@ -62,6 +64,7 @@ async function build() {
       : "";
     lines.push(`- [${s.name}](${SITE}/pcb-repair/${s.slug}): ${oneLine(s.description)}${price}`);
   }
+  lines.push(`- Brand repair pages, e.g. [Yaskawa VFD repair](${SITE}/pcb-repair/vfd-drive-repair/yaskawa), [Delta servo drive repair](${SITE}/pcb-repair/servo-drive-repair/delta), [Siemens PLC repair](${SITE}/pcb-repair/plc-repair/siemens), [Weintek HMI repair](${SITE}/pcb-repair/hmi-repair/weintek), [Mean Well SMPS repair](${SITE}/pcb-repair/smps-repair/mean-well)`);
   lines.push("");
 
   lines.push("## Buying from PCBDukaan", "");
@@ -78,6 +81,8 @@ async function build() {
   }
 
   lines.push("## Free guides and tools", "");
+  lines.push(`- [Repair guides](${SITE}/repair-guides): step-by-step checks such as testing IGBT modules and VFD capacitors`);
+  lines.push(`- [Areas served](${SITE}/locations): every Indian state and major industrial area`);
   for (const topic of ["Fault codes & guides", "Electrical & wiring faults", "CNC machine comparison", "Learn PCB design", "PCB repair course"]) {
     const text = pick(topic);
     if (text) lines.push(`- **${topic}:** ${abs(text)}`);
@@ -88,7 +93,8 @@ async function build() {
   lines.push(`- Sitemap: ${SITE}/sitemap.xml`);
   lines.push(`- Product feed (Google Merchant format, priced items): ${SITE}/google-merchant-feed.xml`);
   lines.push(`- Every product page has schema.org Product data (price incl. GST, stock, brand); repair pages have Service and FAQ data.`);
-  lines.push(`- The site is available in English, Hindi and other languages (/hi/, /ur/, /fr/ … prefixes).`, "");
+  lines.push(`- Languages: English, Hindi (/hi), Urdu (/ur), French (/fr), Korean (/ko), Japanese (/ja), Chinese (/zh)`);
+  lines.push(`- About the company: ${SITE}/about`, "");
   return lines.join("\n");
 }
 
