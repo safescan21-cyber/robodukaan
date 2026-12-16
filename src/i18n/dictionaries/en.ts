@@ -1,5 +1,17 @@
 // English (source). Keys are used across the site; {name} placeholders are filled in at runtime.
 const dict: Record<string, string> = {
+  "faq.priceQ": "What is the price of {name}?",
+  "faq.priceA": "{price} + {rate}% GST = {withGst} including GST.",
+  "faq.tiersA": " Buying more costs less (+ GST): {tiers}.",
+  "faq.porA": "The price is given on request. Click “Ask for price” on this page or email {email} with the quantity – we reply with our best price and delivery time.",
+  "faq.stockQ": "Is it in stock and how fast is delivery?",
+  "faq.stockInA": "Yes, it is in stock. Ready-to-dispatch items ship within 24 hours on working days; delivery usually takes 2–7 working days across India, depending on your PIN code.",
+  "faq.stockOutA": "It is out of stock right now. Use “Notify me” on this page to get an email when it is back, or email {email} for the lead time.",
+  "faq.payQ": "Can I pay cash on delivery and get a GST invoice?",
+  "faq.payA": "Yes. Cash on delivery is available across India, and every order comes with a GST tax invoice – enter your company name and GSTIN at checkout to claim input tax credit.",
+  "faq.shipQ": "What does shipping cost?",
+  "faq.shipA": "Free on orders of {free} or more; {fee} below that.",
+  "faq.returnQ": "What if it arrives damaged or faulty?",
   "about.li1": "Tested parts with clear specifications and datasheets",
   "about.li2": "Cash on delivery across India",
   "about.li3": "Free shipping on orders of ₹499 or more",

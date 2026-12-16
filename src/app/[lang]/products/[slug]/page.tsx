@@ -5,8 +5,9 @@ import { getAlsoBought, getProduct, getRelatedProducts } from "@/lib/data";
 import { ProductQuestions } from "@/components/ProductQuestions";
 import { CompareButton } from "@/components/CompareProvider";
 import { validTiers } from "@/lib/pricing";
-import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, onRequest, productImage, shippingFor } from "@/lib/format";
+import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, onRequest, productImage, SHIPPING_FEE, shippingFor } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
+import { STORE } from "@/lib/constants";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 import { AddToCartButton } from "@/components/AddToCartButton";
@@ -75,6 +76,20 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
   // Price on request (price 0): no cart, no delivery estimate; the Request price form is the main action.
   const por = onRequest(product);
 
+  // Questions buyers (and AI assistants) ask about every product – answered from this product's own price,
+  // stock and the shop's policies, shown in the FAQ tab and sent to Google as FAQPage data.
+  const tierText = tiers.map((tr) => `${tr.min_qty}+ pcs ${formatINR(tr.price)}`).join(", ");
+  const faqs = [
+    ...product.faqs,
+    { q: t("faq.priceQ", { name: product.name }), a: por
+        ? t("faq.porA", { email: STORE.email })
+        : t("faq.priceA", { price: formatINR(product.price), rate: GST_RATE, withGst: formatINR(product.price + gstFor(product.price)) }) + (tierText ? t("faq.tiersA", { tiers: tierText }) : "") },
+    ...(por ? [] : [{ q: t("faq.stockQ"), a: product.stock > 0 ? t("faq.stockInA") : t("faq.stockOutA", { email: STORE.email }) }]),
+    { q: t("faq.payQ"), a: t("faq.payA") },
+    ...(por ? [] : [{ q: t("faq.shipQ"), a: t("faq.shipA", { free: formatINR(FREE_SHIPPING_FROM), fee: formatINR(SHIPPING_FEE) }) }]),
+    { q: t("faq.returnQ"), a: `${t("ship.r1")} ${t("ship.r3")}` },
+  ];
+
   const tabs = [
     {
       id: "description",
@@ -120,13 +135,13 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
           ),
         }]
       : []),
-    ...(product.faqs.length
+    ...(faqs.length
       ? [{
           id: "faqs",
           label: t("product.faqs"),
           content: (
             <div className="space-y-2">
-              {product.faqs.map((f, i) => (
+              {faqs.map((f, i) => (
                 <details key={i} className="rounded border border-slate-200 p-3 text-sm">
                   <summary className="cursor-pointer font-semibold">{f.q}</summary>
                   <p className="mt-2 text-slate-700">{f.a}</p>
@@ -207,6 +222,11 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
     <>
       <JsonLd data={schema} />
       <JsonLd data={breadcrumbs} />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      }} />
       <Breadcrumbs
         schema={false}
         items={[

@@ -70,6 +70,11 @@ async function Service({ params }: Pick<PageProps<"/[lang]/pcb-repair/[service]"
           },
         } : {}),
       }} />
+      {s.faqs.length > 0 && <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: s.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      }} />}
       <Breadcrumbs items={[{ label: t("nav.pcbRepair"), href: "/pcb-repair" }, { label: s.name }]} />
 
       <section className="rounded-md bg-gradient-to-r from-slate-900 to-brand-800 p-6 text-white">
