@@ -6,6 +6,7 @@ import { clientIp } from "@/lib/client-ip";
 import { formatINR, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
+import { quickQuote, stripQuantity } from "@/lib/chat-quote";
 
 // Website chat assistant. Answers with a small AI model running on this server
 // (Ollama, see deploy/ensure-chat.sh), grounded in the live product catalog.
@@ -33,7 +34,7 @@ async function allFacts(): Promise<Fact[]> {
   factsCache = { at: Date.now(), facts };
   return facts;
 }
-type FoundProduct = { name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null };
+type FoundProduct = { name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number };
 
 // The AI model runs on the shop's own server. At most CHAT_MAX_AI answers are written at the same time;
 // anyone above that gets the instant product-search answer, so a burst of chats never slows the shop.
@@ -55,7 +56,7 @@ function allowed(ip: string) {
   return true;
 }
 
-const STOP = new Set("i im me my we our you your a an the and or for to of in on with is are be need want looking look find show any some have has do does can could please price cost buy get best good which what kya hai chahiye mujhe ka ki ke me se aur ko bhi koi hello hi hey".split(" "));
+const STOP = new Set("i im me my we our you your a an the and or for to of in on with is are be need want looking look find show any some have has do does can could please price cost buy get best good which what kya hai chahiye mujhe ka ki ke me se aur ko bhi koi hello hi hey quote quotation qtn rate rates pricing costing estimate total pcs nos qty quantity units pieces piece kitna kitne kitni daam bhav keemat kimat send give".split(" "));
 
 async function findProducts(text: string): Promise<{ products: FoundProduct[]; categories: { name: string; slug: string }[] }> {
   const supabase = db();
@@ -72,7 +73,7 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
     const filter = catIds.length ? `${nameOr},category_id.in.(${catIds.join(",")})` : nameOr;
     return supabase
       .from("products")
-      .select("name, slug, price, mrp, stock, image_url, images, short_description, category:categories(name)")
+      .select("name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, category:categories(name)")
       .eq("is_active", true)
       .or(filter)
       .order("is_featured", { ascending: false })
@@ -87,9 +88,10 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
     return { p, score: words.filter((w) => hay.includes(w)).length };
   });
   scored.sort((a, b) => b.score - a.score);
-  const products = scored.slice(0, 6).map(({ p }) => ({
+  const products = scored.slice(0, 6).map(({ p, score }) => ({
     name: p.name, slug: p.slug, price: Number(p.price), mrp: p.mrp == null ? null : Number(p.mrp), stock: p.stock,
     image: productImage(p), category: (p.category as unknown as { name: string } | null)?.name ?? null, short: p.short_description,
+    tiers: (p as { price_tiers?: unknown }).price_tiers, score,
   }));
   return { products, categories };
 }
@@ -110,6 +112,7 @@ Rules:
 - If nothing in the list fits, say so honestly and suggest a category page from CATEGORIES or emailing ${STORE.email}.
 - For a faulty, burnt or damaged board, offer the PCB repair service and always include the link /pcb-repair (upload photos, free quote within 1–2 working days).
 - Prices in the list EXCLUDE GST; 18% GST is added at checkout. Customers must log in to buy.
+- If the customer wants a quotation or a total, ask for the exact product and quantity (e.g. "10 pcs") – the chat then shows an exact quotation. Never calculate totals yourself.
 - Reply in the customer's language (English, Hindi or Hinglish). Politely decline unrelated topics.
 
 CATEGORIES:
@@ -149,20 +152,31 @@ export async function POST(request: Request) {
   if (!lastUser) return new Response("Please type a message.", { status: 400 });
 
   // Search with the last two customer messages so follow-ups keep context.
-  const userTexts = messages.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" ");
+  const userTexts = messages.filter((m) => m.role === "user").slice(-2).map((m) => stripQuantity(m.content)).join(" ");
   const [{ products, categories }, facts, scored] = await Promise.all([
     findProducts(userTexts).catch(() => ({ products: [] as FoundProduct[], categories: [] as { name: string; slug: string }[] })),
     allFacts().then((f) => scoreFacts(lastUser.content, f, 3)).catch(() => [] as { f: Fact; score: number }[]),
   ]).then(([found, scored]) => [found, scored.map((x) => x.f), scored] as const);
+  // Price / quote with a quantity → instant exact quotation from the catalogue (see lib/chat-quote.ts).
+  const quote = quickQuote(lastUser.content, products);
   // Remember the question (no personal data) so the admin can teach better answers.
-  db().rpc("log_chat_question", { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: aiActive >= CHAT_MAX_AI ? "busy" : "ai" }).then(() => {}, () => {});
+  db().rpc("log_chat_question", { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: quote ? "quote" : aiActive >= CHAT_MAX_AI ? "busy" : "ai" }).then(() => {}, () => {});
 
+  // Product cards under the answer (without the price breaks and search score used for quotes).
+  const card = (list: FoundProduct[]) => encodeURIComponent(JSON.stringify(list.slice(0, 4).map((p) => ({
+    name: p.name, slug: p.slug, price: p.price, mrp: p.mrp, stock: p.stock, image: p.image, category: p.category, short: p.short,
+  }))));
   const headers = {
     "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Accel-Buffering": "no",
-    "X-Chat-Products": encodeURIComponent(JSON.stringify(products.slice(0, 4))),
+    "X-Chat-Products": card(products),
   };
+
+  if (quote) {
+    const shown = products.filter((p) => quote.products.some((q) => q.slug === p.slug));
+    return new Response(quote.reply, { headers: { ...headers, "X-Chat-Products": card(shown), "X-Chat-Mode": "quote" } });
+  }
 
   // A clear match with one of the shop's own answers (Admin → AI assistant) and no product question:
   // reply with that answer word for word, instantly – the small AI model can garble short facts.
