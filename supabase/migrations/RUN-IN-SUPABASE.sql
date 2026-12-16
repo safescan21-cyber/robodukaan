@@ -1,49 +1,28 @@
--- PCBDukaan update 036: visitor analytics for Admin → Visitors.
--- For every visit (browser-tab session): where from (country / state / city, worked out from the IP address,
--- which is NOT stored), how they found the shop (Google, WhatsApp, direct… and campaign tags), device,
--- browser, landing page, every page they opened, and time on the site. Admins and bots are not counted
--- (only sessions that track_visit already accepted are logged). Pages are kept 180 days, visits 400 days.
--- Safe to run more than once.
+-- PCBDukaan update 037: person or bot?
+-- 1. Visitors who run the website (browsers): "human" = they scrolled, tapped, clicked or typed – a real
+--    person. Visits with no interaction at all may be bots or people who left at once.
+-- 2. Bots and crawlers (Google, Bing, AI bots, SEO tools, link previews, scripts) that don't run the
+--    website's code: counted from the web server log by deploy/bot-log-import.sh into bot_hits (per day and
+--    bot; no IP addresses). Kept 400 days. Safe to run more than once.
 
-create table if not exists public.visit_sessions (
-  session_id    uuid primary key,
-  first_seen    timestamptz not null default now(),
-  last_seen     timestamptz not null default now(),
-  user_id       uuid references auth.users(id) on delete set null,
-  country_code  text,
-  country       text,
-  region        text,
-  city          text,
-  device        text,
-  browser       text,
-  os            text,
-  source        text,
-  referrer_host text,
-  utm_source    text,
-  utm_medium    text,
-  utm_campaign  text,
-  landing_path  text,
-  pages         integer not null default 0
+alter table public.visit_sessions add column if not exists human boolean;
+
+create table if not exists public.bot_hits (
+  day        date not null,
+  bot        text not null,
+  category   text not null default 'Other bot',
+  hits       integer not null default 0,
+  pages      integer not null default 0,
+  blocked    integer not null default 0,
+  last_seen  timestamptz,
+  last_path  text,
+  primary key (day, bot)
 );
-create index if not exists visit_sessions_first_seen_idx on public.visit_sessions(first_seen desc);
-alter table public.visit_sessions enable row level security;
-drop policy if exists "visit_sessions: admin read" on public.visit_sessions;
-create policy "visit_sessions: admin read" on public.visit_sessions for select using (public.is_admin());
+alter table public.bot_hits enable row level security;
+drop policy if exists "bot_hits: admin read" on public.bot_hits;
+create policy "bot_hits: admin read" on public.bot_hits for select using (public.is_admin());
 
-create table if not exists public.page_views (
-  id         bigint generated always as identity primary key,
-  session_id uuid not null references public.visit_sessions(session_id) on delete cascade,
-  path       text not null,
-  viewed_at  timestamptz not null default now()
-);
-create index if not exists page_views_viewed_at_idx on public.page_views(viewed_at desc);
-create index if not exists page_views_session_idx on public.page_views(session_id, id desc);
-alter table public.page_views enable row level security;
-drop policy if exists "page_views: admin read" on public.page_views;
-create policy "page_views: admin read" on public.page_views for select using (public.is_admin());
-
--- Called by the website's server (/api/visit) when a visitor opens a page. p_info: location, device,
--- source… worked out on the server. Text is cut to sane lengths; unknown keys are ignored.
+-- Same as update 036, plus: {"human": true} marks the visit as a real person.
 create or replace function public.log_visit(p_session uuid, p_path text, p_info jsonb)
 returns void language plpgsql security definer set search_path = public as $$
 declare
@@ -69,6 +48,10 @@ begin
           v_path)
   on conflict (session_id) do update
     set last_seen = now(), user_id = coalesce(visit_sessions.user_id, excluded.user_id);
+  if (p_info->>'human') = 'true' then
+    update public.visit_sessions set human = true where session_id = p_session and human is not true;
+    return;   -- an interaction signal, not a page view
+  end if;
 
   -- A new page view only when the page changed (the site also pings the same page every minute).
   select path into v_last from public.page_views where session_id = p_session order by id desc limit 1;
@@ -87,55 +70,6 @@ end;
 $$;
 revoke all on function public.log_visit(uuid, text, jsonb) from public;
 grant execute on function public.log_visit(uuid, text, jsonb) to anon, authenticated;
-
--- Same as update 030, plus: keeps the visit's "last seen" fresh (for time on site).
-create or replace function public.track_visit(p_session uuid, p_path text)
-returns void language plpgsql security definer set search_path = public as $$
-declare
-  v_path text := left(coalesce(p_path, ''), 200);
-  v_slug text;
-  v_product uuid;
-  v_new boolean;
-begin
-  if p_session is null or v_path !~ '^/' then return; end if;
-  if public.is_admin() then return; end if;                         -- don't count the shop's own admins
-  if v_path ~ '^/([a-z]{2}/)?(admin|vendor)(/|$)' then return; end if;
-  -- Flood protection: ignore new sessions when far more than a normal shop's traffic is arriving.
-  if not exists (select 1 from public.site_presence where session_id = p_session)
-     and (select count(*) from public.site_presence where first_seen > now() - interval '5 minutes') > 3000 then
-    return;
-  end if;
-  v_slug := substring(v_path from '^/(?:[a-z]{2}/)?products/([a-z0-9-]+)/?$');
-  if v_slug is not null then
-    select id into v_product from public.products where slug = v_slug and is_active;
-  end if;
-  insert into public.site_presence (session_id, user_id, path, product_id)
-  values (p_session, auth.uid(), v_path, v_product)
-  on conflict (session_id) do update
-    set last_seen = now(), path = excluded.path, product_id = excluded.product_id,
-        user_id = coalesce(excluded.user_id, site_presence.user_id)
-  returning (xmax = 0) into v_new;                                   -- true only for a brand-new session
-  if v_new then
-    insert into public.visit_days (day, visitors) values ((now() at time zone 'Asia/Kolkata')::date, 1)
-    on conflict (day) do update set visitors = visit_days.visitors + 1;
-  end if;
-  update public.visit_sessions set last_seen = now(), user_id = coalesce(user_id, auth.uid())
-   where session_id = p_session;
-  -- One view per product per session per 30 minutes.
-  if v_product is not null and not exists (
-    select 1 from public.product_views
-    where session_id = p_session and product_id = v_product and viewed_at > now() - interval '30 minutes') then
-    insert into public.product_views (product_id, user_id, session_id) values (v_product, auth.uid(), p_session);
-  end if;
-  -- Housekeeping now and then.
-  if random() < 0.01 then
-    delete from public.site_presence where last_seen < now() - interval '2 days';
-    delete from public.product_views where viewed_at < now() - interval '180 days';
-  end if;
-end;
-$$;
-revoke all on function public.track_visit(uuid, text) from public;
-grant execute on function public.track_visit(uuid, text) to anon, authenticated;
 
 -- Admin → Visitors → Analytics, for the last p_days days (1 = today, India time).
 create or replace function public.admin_visitor_analytics(p_days int default 7)
@@ -158,6 +92,8 @@ begin
           'avg_seconds', round(coalesce(avg(extract(epoch from last_seen - first_seen)), 0)),
           'bounce_pct', round(100.0 * count(*) filter (where pages <= 1) / greatest(count(*), 1)),
           'countries', count(distinct country_code),
+          'people', count(*) filter (where human),
+          'no_interaction', count(*) filter (where human is not true),
           'cities', count(distinct coalesce(city, '') || coalesce(region, '')) filter (where city is not null)) from s),
       'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', d::date, 'visitors',
                   (select count(*) from s where (s.first_seen at time zone 'Asia/Kolkata')::date = d::date),
@@ -189,7 +125,7 @@ begin
       'hours', (select coalesce(jsonb_agg(jsonb_build_object('hour', h, 'n', (select count(*) from s where extract(hour from s.first_seen at time zone 'Asia/Kolkata') = h)) order by h), '[]')
                 from generate_series(0, 23) h),
       'online', (select coalesce(jsonb_agg(x order by x->>'last_seen' desc), '[]') from (
-          select jsonb_build_object('city', v.city, 'region', v.region, 'country', v.country_code, 'source', v.source,
+          select jsonb_build_object('city', v.city, 'region', v.region, 'country', v.country_code, 'source', v.source, 'human', v.human,
                  'device', v.device, 'path', p.path, 'pages', v.pages, 'since', v.first_seen, 'last_seen', p.last_seen,
                  'name', pr.full_name) x
           from public.site_presence p
@@ -200,7 +136,7 @@ begin
           select jsonb_build_object('id', s.session_id, 'first_seen', s.first_seen, 'last_seen', s.last_seen,
                  'city', s.city, 'region', s.region, 'country', s.country_code, 'country_name', s.country,
                  'source', s.source, 'referrer', s.referrer_host, 'campaign', concat_ws(' / ', s.utm_source, s.utm_medium, s.utm_campaign),
-                 'device', s.device, 'browser', s.browser, 'os', s.os, 'landing', s.landing_path, 'pages', s.pages,
+                 'device', s.device, 'browser', s.browser, 'os', s.os, 'landing', s.landing_path, 'pages', s.pages, 'human', s.human,
                  'name', pr.full_name, 'email', pr.email,
                  'path', (select coalesce(jsonb_agg(jsonb_build_object('p', q.path, 't', q.viewed_at) order by q.id), '[]')
                           from (select id, path, viewed_at from public.page_views where session_id = s.session_id order by id limit 40) q)) x
@@ -212,3 +148,31 @@ end;
 $$;
 revoke all on function public.admin_visitor_analytics(int) from public;
 grant execute on function public.admin_visitor_analytics(int) to authenticated;
+
+-- Admin → Visitors → Bots: bots and crawlers for the last p_days days (India time).
+create or replace function public.admin_bot_analytics(p_days int default 7)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_days int := greatest(1, least(coalesce(p_days, 7), 365));
+  v_from date := (now() at time zone 'Asia/Kolkata')::date - (v_days - 1);
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  return jsonb_build_object(
+    'updated', (select max(last_seen) from public.bot_hits),
+    'total', (select coalesce(sum(hits), 0) from public.bot_hits where day >= v_from),
+    'blocked', (select coalesce(sum(blocked), 0) from public.bot_hits where day >= v_from),
+    'categories', (select coalesce(jsonb_agg(jsonb_build_object('name', category, 'n', n) order by n desc), '[]') from (
+        select category, sum(hits) n from public.bot_hits where day >= v_from group by category) t),
+    'bots', (select coalesce(jsonb_agg(jsonb_build_object('bot', bot, 'category', category, 'hits', hits, 'pages', pages,
+               'blocked', blocked, 'last_seen', last_seen, 'last_path', last_path) order by hits desc), '[]') from (
+        select bot, max(category) category, sum(hits) hits, sum(pages) pages, sum(blocked) blocked, max(last_seen) last_seen,
+               (array_agg(last_path order by last_seen desc nulls last))[1] last_path
+        from public.bot_hits where day >= v_from group by bot order by sum(hits) desc limit 60) t),
+    'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', d::date, 'hits',
+               (select coalesce(sum(hits), 0) from public.bot_hits b where b.day = d::date)) order by d), '[]')
+             from generate_series(v_from, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d)
+  );
+end;
+$$;
+revoke all on function public.admin_bot_analytics(int) from public;
+grant execute on function public.admin_bot_analytics(int) to authenticated;

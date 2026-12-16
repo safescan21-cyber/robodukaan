@@ -62,6 +62,9 @@ install -d -m 700 -o "$APP_USER" -g "$APP_USER" /var/lib/robodukaan-settings
 # Free city database for visitor locations (Admin → Visitors); monthly refresh, quick check otherwise.
 [ -f "$APP_DIR/deploy/ensure-geoip.sh" ] && timeout 900 bash "$APP_DIR/deploy/ensure-geoip.sh" || true
 
+# Bots & crawlers (Admin → Visitors): nginx logs bot requests, this adds them up every 5 minutes.
+[ -f "$APP_DIR/deploy/bot-log.sh" ] && timeout 120 bash "$APP_DIR/deploy/bot-log.sh" || true
+
 # Extra domains (e.g. pcbdukaan.in) → 301 redirect to pcbdukaan.com once their DNS points here.
 [ -f "$APP_DIR/deploy/ensure-domain-redirects.sh" ] && bash "$APP_DIR/deploy/ensure-domain-redirects.sh" || true
 

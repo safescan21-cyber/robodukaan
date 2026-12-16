@@ -25,8 +25,13 @@ export async function POST(req: Request) {
     if (tooMany(clientIp(req.headers))) return done;
     const text = await req.text();
     if (text.length > 4000) return done;
-    const b = JSON.parse(text) as { s?: string; p?: string; r?: string; us?: string; um?: string; uc?: string; w?: number };
+    const b = JSON.parse(text) as { s?: string; p?: string; r?: string; us?: string; um?: string; uc?: string; w?: number; h?: number };
     if (!b.s || !UUID.test(b.s) || typeof b.p !== "string" || !b.p.startsWith("/")) return done;
+    // A real person interacted with the page (scroll, tap, click, key): just mark the visit.
+    if (b.h === 1) {
+      await supabase.rpc("log_visit", { p_session: b.s, p_path: b.p.slice(0, 200), p_info: { human: true } });
+      return done;
+    }
 
     const host = req.headers.get("host") ?? "pcbdukaan.com";
     const info = {

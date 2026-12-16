@@ -33,6 +33,26 @@ function logPage(id: string, path: string) {
   } catch { /* ignore */ }
 }
 
+// Marks the visit as a real person (Admin → Visitors) on the first scroll, tap, click or key press.
+// Once per session; bots that only load pages never send it.
+function watchForPerson(id: string, path: () => string) {
+  try { if (sessionStorage.getItem("pd_human") === id) return () => {}; } catch { return () => {}; }
+  const events = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"] as const;
+  const mark = (e: Event) => {
+    if (!e.isTrusted) return;                       // ignore events made by scripts
+    if (e.type === "scroll" && window.scrollY < 50) return;
+    stop();
+    try { sessionStorage.setItem("pd_human", id); } catch { /* ignore */ }
+    const body = JSON.stringify({ s: id, p: path(), h: 1 });
+    if (!navigator.sendBeacon?.("/api/visit", new Blob([body], { type: "text/plain" }))) {
+      fetch("/api/visit", { method: "POST", body, keepalive: true }).catch(() => {});
+    }
+  };
+  const stop = () => events.forEach((ev) => window.removeEventListener(ev, mark, true));
+  events.forEach((ev) => window.addEventListener(ev, mark, { capture: true, passive: true }));
+  return stop;
+}
+
 function sessionId() {
   try {
     let id = sessionStorage.getItem("pd_visit");
@@ -51,17 +71,24 @@ export function VisitTracker() {
     if (!id) return;
     origin();
     let logged = false;
+    let stopped = false;
+    let stopWatch = () => {};
     const send = () => {
       if (document.visibilityState !== "visible") return;
       getSupabase().rpc("track_visit", { p_session: id, p_path: pathname }).then(({ error }) => {
         // Once per page, after the session is counted (admins and bots never get this far).
-        if (!error && !logged) { logged = true; logPage(id, pathname); }
+        if (!error && !logged) {
+          logged = true;
+          logPage(id, pathname);
+          // The person check waits a moment so the page view arrives first.
+          setTimeout(() => { if (!stopped) stopWatch = watchForPerson(id, () => location.pathname); }, 1500);
+        }
       }, () => {});
     };
     send();
     const t = setInterval(send, 60_000);
     document.addEventListener("visibilitychange", send);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", send); };
+    return () => { stopped = true; stopWatch(); clearInterval(t); document.removeEventListener("visibilitychange", send); };
   }, [pathname]);
   return null;
 }
