@@ -2,7 +2,8 @@ import "server-only";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
-import { SELLER, STORE } from "./constants";
+import { STORE } from "./constants";
+import { getCompany } from "./data";
 import { formatDate, formatINR2, rupeesInWords } from "./format";
 import { invoiceTotals } from "./invoice";
 import type { Order } from "./types";
@@ -17,6 +18,7 @@ export function invoiceFileName(order: Pick<Order, "invoice_number" | "order_num
 }
 
 export async function invoicePdf(order: Order): Promise<Buffer> {
+  const SELLER = await getCompany();
   const doc = new PDFDocument({ size: "A4", margin: 40, info: { Title: `Invoice ${order.invoice_number ?? order.order_number}`, Author: SELLER.companyName || STORE.name } });
   const regular = path.join(FONT_DIR, "DejaVuSans.ttf");
   const bold = path.join(FONT_DIR, "DejaVuSans-Bold.ttf");
@@ -33,7 +35,7 @@ export async function invoicePdf(order: Order): Promise<Buffer> {
 
   const L = 40, W = 515, Rt = L + W;
   const company = SELLER.companyName || STORE.name;
-  const t = invoiceTotals(order);
+  const t = invoiceTotals(order, SELLER.state);
   const issued = !!order.invoice_number;
 
   // ── Header ──
@@ -41,7 +43,7 @@ export async function invoicePdf(order: Order): Promise<Buffer> {
   doc.font(R).fontSize(8.5).fillColor("#334155");
   if (SELLER.address) doc.text(SELLER.address, { width: 300 });
   if (SELLER.state) doc.text(`State: ${SELLER.state}`);
-  doc.text(`${STORE.email}${STORE.phone ? ` · ${STORE.phone}` : ""} · pcbdukaan.com`);
+  doc.text(`${SELLER.email}${SELLER.phone ? ` · ${SELLER.phone}` : ""} · pcbdukaan.com`);
   if (SELLER.gstin) doc.font(B).text(`GSTIN: ${SELLER.gstin}`).font(R);
   if (SELLER.pan) doc.text(`PAN: ${SELLER.pan}`);
   const headBottom = doc.y;

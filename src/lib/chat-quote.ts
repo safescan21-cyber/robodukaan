@@ -1,12 +1,25 @@
 // Quick quotations in the website chat. When a customer asks for a price / quote / rate with a quantity
-// ("quote 10 pcs 24V 5A SMPS", "S8VK 5 nos ka rate"), the chat answers instantly with exact figures worked out
-// here – the same rules as the cart and checkout (bulk price breaks, 18% GST on goods + delivery, free delivery
-// from ₹499) – instead of letting the small AI model do arithmetic. Prices come only from the live catalogue.
+// ("quote 10 pcs 24V 5A SMPS", "S8VK 5 nos ka rate", "10 SMPS 24V 5A and 5 relay 24V"), the chat answers
+// instantly with exact figures worked out here – the same rules as the cart and checkout (bulk price breaks,
+// delivery free from ₹499, 18% GST on goods + delivery) – instead of letting the small AI model do arithmetic.
+// Prices come only from the live catalogue. The same numbers go into the PDF quotation (lib/quote-pdf.ts).
 import { STORE } from "./constants";
 import { formatINR2, gstFor, GST_RATE, onRequest, shippingFor, FREE_SHIPPING_FROM } from "./format";
 import { nextTier, unitPrice, validTiers } from "./pricing";
 
-export type QuoteProduct = { name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number };
+export type QuoteProduct = {
+  id?: string; name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number;
+  sku?: string | null; hsn?: string | null; image?: string | null; icon?: string | null;
+};
+export type QuoteLine = { p: QuoteProduct; qty: number; unit: number; amount: number };
+export type QuoteTotals = { lines: QuoteLine[]; goods: number; delivery: number; gst: number; total: number };
+
+// Sent to the chat window (header X-Chat-Quote) for the "Add all to cart" and "Download PDF" buttons.
+export type ChatQuote = {
+  pdf: string;
+  total: number;
+  items: { productId: string; slug: string; name: string; price: number; tiers?: unknown; qty: number; stock: number; imageUrl: string | null; icon: string }[];
+};
 
 const QUOTE_WORDS = /\b(quote|quotation|qtn|quot|rate|rates|price|prices|pricing|cost|costing|estimate|total|how\s+much|kitna|kitne|kitni|daam|dam|bhav|keemat|kimat)\b/i;
 const UNIT = "(?:pcs?|pieces?|nos?\\.?|numbers?|units?|qty|quantity|sets?|ea|each|pc\\.?)";
@@ -15,6 +28,8 @@ const QTY_PATTERNS = [
   /\b(?:qty|quantity|qnty|qty\.)\s*[:=\-]?\s*(\d{1,5})\b/i,          // qty 10, quantity: 25
   /\b(\d{1,5})\s*[x×]\s+(?=[a-z])/i,                               // 10 x SMPS
   /\b[x×]\s*(\d{1,5})\b(?!\s*(?:mm|v|a|w|kw|hp|rpm|bar|mpa))/i,    // SMPS x 10
+  /^\s*(\d{1,4})\s+(?!(?:v|a|w|kw|hp|mm|volts?|amps?|watts?|rpm|mpa|bar)\b)(?=[a-z])/i, // "10 SMPS 24V" (number first)
+  /\b(?:make\s+it|change\s+to|need|want|chahiye|order)\s+(\d{1,5})\b(?!\s*(?:v|a|w|kw|hp|mm|rpm))/i, // make it 20
 ];
 
 export function quoteQuantity(text: string): number | null {
@@ -33,70 +48,123 @@ export function stripQuantity(text: string) {
   return QTY_PATTERNS.reduce((t, re) => t.replace(new RegExp(re.source, "gi"), " "), text);
 }
 
-// A quote request = a price/quote word, or a quantity written with a unit (pcs, nos, qty …).
 // Questions about services (repair price, delivery charge, GST invoice …) go to the normal chat answer.
 const NOT_A_PRODUCT = /\b(repair|repairing|service|servicing|shipping|delivery|courier|warranty|return|refund|course|training|class|invoice|emi|installation)\b/i;
+
+// A quote request = a price/quote word, or a quantity written with a unit (pcs, nos, qty …).
 export function wantsQuote(text: string) {
   if (NOT_A_PRODUCT.test(text)) return false;
   return QUOTE_WORDS.test(text) || quoteQuantity(text) !== null;
 }
 
-const money = (v: number) => formatINR2(Math.round(v * 100) / 100);
-const today = () => new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-
-function lineFor(p: QuoteProduct, qty: number) {
-  const unit = unitPrice(p.price, p.tiers, qty);
-  const goods = Math.round(unit * qty * 100) / 100;
-  const delivery = shippingFor(goods);
-  const gst = gstFor(goods + delivery);
-  return { unit, goods, delivery, gst, total: Math.round((goods + delivery + gst) * 100) / 100 };
+// "10 SMPS 24V 5A and 5 relay 24V, 2 pcs HMI" → one part per product. Only parts that carry a quantity count.
+export function quoteParts(text: string): { qty: number; text: string }[] {
+  const cleaned = text.replace(new RegExp(QUOTE_WORDS.source, "gi"), " ").replace(/\b(for|of|send|give|me|please|pls|the|a|an|ka|ki|ke)\b/gi, " ");
+  return cleaned
+    .split(/\s*(?:,|;|\n|\+|&|\band\b|\baur\b|\balso\b)\s*/i)
+    .map((part) => ({ qty: quoteQuantity(part), text: stripQuantity(part).replace(/\s+/g, " ").trim() }))
+    .filter((p): p is { qty: number; text: string } => p.qty !== null && p.text.length >= 2);
 }
 
-// Returns the instant reply text, or null when the chat should answer normally (no quote asked, nothing found).
-export function quickQuote(text: string, products: QuoteProduct[]): { reply: string; products: QuoteProduct[] } | null {
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const money = (v: number) => formatINR2(round2(v));
+const pcs = (n: number) => `${n} ${n === 1 ? "piece" : "pcs"}`;
+export const quoteDate = () => new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+// Same arithmetic as the cart: bulk price per line, delivery on the whole order, GST on goods + delivery.
+export function computeQuote(items: { p: QuoteProduct; qty: number }[]): QuoteTotals {
+  const lines = items.map(({ p, qty }) => {
+    const unit = unitPrice(p.price, p.tiers, qty);
+    return { p, qty, unit, amount: round2(unit * qty) };
+  });
+  const goods = round2(lines.reduce((s, l) => s + l.amount, 0));
+  const delivery = shippingFor(goods);
+  const gst = gstFor(goods + delivery);
+  return { lines, goods, delivery, gst, total: round2(goods + delivery + gst) };
+}
+
+export function quotePdfPath(items: { p: Pick<QuoteProduct, "slug">; qty: number }[]) {
+  return `/api/quote-pdf?items=${items.map((i) => `${i.p.slug}:${i.qty}`).join(",")}`;
+}
+
+function chatQuote(t: QuoteTotals): ChatQuote {
+  return {
+    pdf: quotePdfPath(t.lines),
+    total: t.total,
+    items: t.lines.filter((l) => l.p.id).map((l) => ({
+      productId: l.p.id!, slug: l.p.slug, name: l.p.name, price: l.p.price, tiers: l.p.tiers, qty: l.qty,
+      stock: l.p.stock, imageUrl: l.p.image ?? null, icon: l.p.icon ?? "chip",
+    })),
+  };
+}
+
+function stockNote(p: QuoteProduct, qty: number) {
+  return p.stock <= 0 ? "✕ out of stock" : p.stock < qty ? `⚠ only ${p.stock} in stock` : "✓ in stock";
+}
+
+// Clear match = the only result, or 2+ search words matched and it beats the next one.
+function clearMatch(products: QuoteProduct[]) {
+  const top = products[0];
+  return products.length === 1 || ((top.score ?? 0) >= 2 && (top.score ?? 0) > (products[1].score ?? 0));
+}
+
+function totalsBlock(t: QuoteTotals) {
+  return [
+    `Goods: ${money(t.goods)}`,
+    `Delivery: ${t.delivery ? `${money(t.delivery)} (free from ${money(FREE_SHIPPING_FROM)})` : "Free"}`,
+    `GST ${GST_RATE}%: ${money(t.gst)}`,
+    `**Total payable: ${money(t.total)}**`,
+  ];
+}
+
+const FOOTER = (extra = "") => [
+  "",
+  `Prices as on today, confirmed at checkout. Tap **Add all to cart** to order, or **Download PDF quotation** for your records.${extra}`,
+  `Need a quotation on your company name or a bigger quantity? [Request a formal quotation](/bulk-quote) or email ${STORE.email}`,
+];
+
+export type QuoteAnswer = { reply: string; products: QuoteProduct[]; quote?: ChatQuote };
+
+// One product (the usual case): full quotation, or a short list of options when the match isn't clear.
+export function quickQuote(text: string, products: QuoteProduct[]): QuoteAnswer | null {
   if (!products.length || !wantsQuote(text)) return null;
   const qtyAsked = quoteQuantity(text);
   const qty = qtyAsked ?? 1;
   const top = products[0];
-  // Quote one product only when the match is clear: the only result, or 2+ search words matched and it beats the next.
-  const clear = products.length === 1 || ((top.score ?? 0) >= 2 && (top.score ?? 0) > (products[1].score ?? 0));
 
-  // Several equally good matches: show each with its price for this quantity and ask which one.
-  if (!clear) {
+  if (!clearMatch(products)) {
     const options = products.slice(0, 4);
     const rows = options.map((p) => {
-      if (onRequest(p)) return `• ${p.name} – price on request · [view](/products/${p.slug})`;
-      const l = lineFor(p, qty);
-      return `• **${p.name}** · [view](/products/${p.slug})\n  ${money(l.unit)} each · ${qty} ${qty === 1 ? "piece" : "pcs"} = ${money(l.total)} incl. GST${l.delivery ? " & delivery" : ""}${p.stock <= 0 ? " · out of stock" : p.stock < qty ? ` · only ${p.stock} in stock` : ""}`;
+      if (onRequest(p)) return `• **${p.name}** · [view](/products/${p.slug})\n  price on request`;
+      const t = computeQuote([{ p, qty }]);
+      return `• **${p.name}** · [view](/products/${p.slug})\n  ${money(t.lines[0].unit)} each · ${pcs(qty)} = ${money(t.total)} incl. GST${t.delivery ? " & delivery" : ""}${p.stock <= 0 ? " · out of stock" : p.stock < qty ? ` · only ${p.stock} in stock` : ""}`;
     });
     return {
       products: options,
-      reply: `🧾 Quick prices for ${qty} ${qty === 1 ? "piece" : "pcs"} – a few products match:\n\n${rows.join("\n\n")}\n\nTell me which one (or the exact model / rating) and I'll make the full quotation.${qtyAsked ? "" : " Add the quantity too, e.g. \"10 pcs\"."}`,
+      reply: `🧾 Quick prices for ${pcs(qty)} – a few products match:\n\n${rows.join("\n\n")}\n\nTell me which one (or the exact model / rating) and I'll make the full quotation with PDF.${qtyAsked ? "" : " Add the quantity too, e.g. \"10 pcs\"."}`,
     };
   }
 
   if (onRequest(top)) {
     return {
       products: [top],
-      reply: `${top.name} is sold on request – its price depends on the exact part number and quantity.\n\nOpen [${top.name}](/products/${top.slug}) and use "Request price" with the quantity${qtyAsked ? ` (${qtyAsked} pcs)` : ""} and part number. We email the price and delivery time, usually within one working day. You can also email ${STORE.email}.`,
+      reply: `${top.name} is sold on request – its price depends on the exact part number and quantity.\n\nOpen [${top.name}](/products/${top.slug}) and use "Request price" with the quantity${qtyAsked ? ` (${pcs(qtyAsked)})` : ""} and part number. We email the price and delivery time, usually within one working day. You can also email ${STORE.email}.`,
     };
   }
 
-  const l = lineFor(top, qty);
+  const t = computeQuote([{ p: top, qty }]);
+  const l = t.lines[0];
   const tiers = validTiers(top.tiers, top.price);
   const next = nextTier(top.price, top.tiers, qty);
   const lines = [
-    `🧾 Quick quotation – ${today()}`,
+    `🧾 Quick quotation – ${quoteDate()}`,
     "",
     `**${top.name}**`,
-    `[View product & add to cart](/products/${top.slug})`,
+    `[View product](/products/${top.slug})`,
     "",
-    `Quantity: ${qty} ${qty === 1 ? "piece" : "pcs"}${qtyAsked ? "" : " (tell me your quantity for an exact total)"}`,
-    `Unit price: ${money(l.unit)}${l.unit < top.price ? ` (bulk price for ${Math.max(...tiers.filter((t) => qty >= t.min_qty).map((t) => t.min_qty))}+, normal ${money(top.price)})` : ""} + GST`,
-    `Goods: ${money(l.goods)}`,
-    `Delivery: ${l.delivery ? `${money(l.delivery)} (free from ${money(FREE_SHIPPING_FROM)})` : "Free"}`,
-    `GST ${GST_RATE}%: ${money(l.gst)}`,
-    `**Total payable: ${money(l.total)}**`,
+    `Quantity: ${pcs(qty)}${qtyAsked ? "" : " (tell me your quantity, e.g. \"10 pcs\")"}`,
+    `Unit price: ${money(l.unit)}${l.unit < top.price ? ` (bulk price for ${Math.max(...tiers.filter((x) => qty >= x.min_qty).map((x) => x.min_qty))}+, normal ${money(top.price)})` : ""} + GST`,
+    ...totalsBlock(t),
     "",
     top.stock <= 0
       ? "✕ Out of stock right now – use \"Notify me\" on the product page, or email us for the lead time."
@@ -105,10 +173,50 @@ export function quickQuote(text: string, products: QuoteProduct[]): { reply: str
         : "✓ In stock",
   ];
   if (next) lines.push(`💡 Buy ${next.min_qty}+ to pay ${money(next.price)} each.`);
-  lines.push(
-    "",
-    `To order: open the product, set quantity ${qty} and add to cart – GST invoice included. Prices as on today, confirmed at checkout.`,
-    `Need a formal quotation for your company or a bigger quantity? [Request a formal quotation](/bulk-quote) or email ${STORE.email}`,
-  );
-  return { products: [top], reply: lines.join("\n") };
+  lines.push(...FOOTER(" Want a different quantity? Just type it, e.g. \"make it 20\"."));
+  return { products: [top], reply: lines.join("\n"), quote: chatQuote(t) };
+}
+
+// Several products in one message: one combined quotation. Parts that don't match clearly are listed
+// with their options so the customer can name the exact one.
+export function multiQuote(parts: { qty: number; text: string; products: QuoteProduct[] }[]): QuoteAnswer | null {
+  const priced: { p: QuoteProduct; qty: number }[] = [];
+  const onReq: { p: QuoteProduct; qty: number }[] = [];
+  const unclear: { text: string; qty: number; options: QuoteProduct[] }[] = [];
+  for (const part of parts) {
+    if (!part.products.length) { unclear.push({ text: part.text, qty: part.qty, options: [] }); continue; }
+    if (!clearMatch(part.products)) { unclear.push({ text: part.text, qty: part.qty, options: part.products.slice(0, 3) }); continue; }
+    const p = part.products[0];
+    const dup = priced.find((x) => x.p.slug === p.slug);
+    if (onRequest(p)) onReq.push({ p, qty: part.qty });
+    else if (dup) dup.qty += part.qty;
+    else priced.push({ p, qty: part.qty });
+  }
+  if (!priced.length && !onReq.length) return null;
+
+  const out = [`🧾 Quick quotation – ${quoteDate()}`, ""];
+  let quote: ChatQuote | undefined;
+  if (priced.length) {
+    const t = computeQuote(priced);
+    t.lines.forEach((l, i) => {
+      out.push(`${i + 1}. **${l.p.name}** · [view](/products/${l.p.slug})`);
+      out.push(`   ${pcs(l.qty)} × ${money(l.unit)} = ${money(l.amount)} · ${stockNote(l.p, l.qty)}`);
+    });
+    out.push("", ...totalsBlock(t));
+    quote = chatQuote(t);
+  }
+  if (onReq.length) {
+    out.push("", "Price on request (use \"Request price\" on the product page):");
+    onReq.forEach(({ p, qty }) => out.push(`• [${p.name}](/products/${p.slug}) – ${pcs(qty)}`));
+  }
+  if (unclear.length) {
+    out.push("", "Not added yet – please tell me the exact model:");
+    for (const u of unclear) {
+      out.push(u.options.length
+        ? `• "${u.text}" (${pcs(u.qty)}): ${u.options.map((o) => `[${o.name}](/products/${o.slug})`).join(" or ")}?`
+        : `• "${u.text}" (${pcs(u.qty)}): no match in our shop – email ${STORE.email} and we'll source it.`);
+    }
+  }
+  if (priced.length) out.push(...FOOTER());
+  return { products: [...priced, ...onReq].map((x) => x.p), reply: out.join("\n"), quote };
 }

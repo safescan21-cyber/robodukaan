@@ -6,11 +6,15 @@ import { STORE } from "@/lib/constants";
 import { playChatSound, setSoundEnabled, soundEnabled } from "@/lib/chat-sound";
 import { formatINR, onRequest } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
+import { useCart } from "./CartProvider";
+import type { ChatQuote } from "@/lib/chat-quote";
+import type { PriceTier } from "@/lib/pricing";
 
-type Msg = { role: "user" | "assistant"; content: string; products?: ChatProduct[] };
+type Msg = { role: "user" | "assistant"; content: string; products?: ChatProduct[]; quote?: ChatQuote; added?: boolean };
 type ChatProduct = { name: string; slug: string; price: number; image: string | null; stock: number };
 
-const QUICK = ["chat.q1", "chat.q2", "chat.q3", "chat.q4", "chat.q5", "chat.q6", "chat.q7"];
+// chat.q8 ("Get an instant quotation") fills the box instead of sending, so the customer adds the product.
+const QUICK = ["chat.q8", "chat.q1", "chat.q2", "chat.q3", "chat.q4", "chat.q5", "chat.q6", "chat.q7"];
 const SEEN_KEY = "pcbdukaan-chat-greeted";
 
 // Turns links like /products/x and [text](/products/x) into clickable links.
@@ -19,14 +23,16 @@ function RichText({ text: raw }: { text: string }) {
   // The model sometimes writes full addresses (https://www.pcbdukaan.com/products/x); keep just the path.
   const text = raw.replace(/https?:\/\/(?:www\.)?pcbdukaan\.(?:com|in)(?=\/)/gi, "");
   const parts: React.ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((\/[a-z0-9/_-]+)\)|(\/(?:products|category)\/[a-z0-9_-]+|\/pcb-repair)\b|\*\*([^*]+)\*\*/gi;
+  const re = /\[([^\]]+)\]\((\/[a-z0-9/_\-?=&:,.%]+)\)|(\/(?:products|category)\/[a-z0-9_-]+|\/pcb-repair|\/bulk-quote)\b|\*\*([^*]+)\*\*/gi;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
-    if (m[1] && m[2]) parts.push(<Link key={i++} href={m[2]} className="font-semibold text-brand-700 underline">{m[1]}</Link>);
-    else if (m[3]) parts.push(<Link key={i++} href={m[3]} className="font-semibold text-brand-700 underline">{m[3] === "/pcb-repair" ? t("nav.pcbRepair") : t("chat.view")}</Link>);
+    if (m[1] && m[2]) parts.push(m[2].startsWith("/api/")
+      ? <a key={i++} href={m[2]} target="_blank" rel="noopener" className="font-semibold text-brand-700 underline">{m[1]}</a>
+      : <Link key={i++} href={m[2]} className="font-semibold text-brand-700 underline">{m[1]}</Link>);
+    else if (m[3]) parts.push(<Link key={i++} href={m[3]} className="font-semibold text-brand-700 underline">{m[3] === "/pcb-repair" ? t("nav.pcbRepair") : m[3] === "/bulk-quote" ? t("chat.formalQuote") : t("chat.view")}</Link>);
     else if (m[4]) parts.push(<strong key={i++}>{m[4]}</strong>);
     last = m.index + m[0].length;
   }
@@ -45,6 +51,18 @@ export function ChatWidget() {
   const [busy, setBusy] = useState(false);
   const [sound, setSound] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { add } = useCart();
+
+  // "Add all to cart" under a quotation: every in-stock line, with its quantity (capped at stock).
+  function addQuote(index: number, quote: ChatQuote) {
+    for (const it of quote.items) {
+      if (!(it.price > 0) || it.stock <= 0) continue;
+      add({ productId: it.productId, slug: it.slug, name: it.name, price: it.price, icon: it.icon, imageUrl: it.imageUrl, stock: it.stock, ...(Array.isArray(it.tiers) && it.tiers.length ? { tiers: it.tiers as PriceTier[] } : {}) }, Math.min(it.qty, it.stock));
+    }
+    setMessages((cur) => cur.map((m, i) => (i === index ? { ...m, added: true } : m)));
+    playChatSound("reply");
+  }
   const teaserRef = useRef(false);
 
   useEffect(() => {
@@ -107,6 +125,13 @@ export function ChatWidget() {
         body: JSON.stringify({ locale, messages: history.map(({ role, content }) => ({ role, content })) }),
       });
       let products: ChatProduct[] = [];
+      let quote: ChatQuote | undefined;
+      try {
+        const q = res.headers.get("X-Chat-Quote");
+        if (q) quote = JSON.parse(decodeURIComponent(q)) as ChatQuote;
+      } catch {
+        quote = undefined;
+      }
       try {
         products = JSON.parse(decodeURIComponent(res.headers.get("X-Chat-Products") || "%5B%5D"));
       } catch {
@@ -125,7 +150,7 @@ export function ChatWidget() {
         const snapshot = text;
         setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: snapshot, products: res.ok ? products : [] }]);
       }
-      setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: text || t("chat.noAnswer"), products: res.ok ? products : [] }]);
+      setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: text || t("chat.noAnswer"), products: res.ok ? products : [], quote: res.ok ? quote : undefined }]);
       if (text) playChatSound("reply");
     } catch {
       setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: t("chat.unavailable") }]);
@@ -139,10 +164,14 @@ export function ChatWidget() {
     <div className="fixed bottom-4 end-4 z-50 flex flex-col items-end gap-3 print:hidden">
       {open && (
         <section className="flex h-[min(560px,calc(100vh-6rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-slate-200" aria-label={t("chat.aria")}>
-          <header className="flex items-center gap-3 bg-brand-800 px-4 py-3 text-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark.svg" alt="" className="h-9 w-9 rounded-lg bg-white p-1" />
-            <div className="flex-1 leading-tight">
+          <header className="relative flex items-center gap-3 overflow-hidden bg-gradient-to-r from-brand-900 via-brand-800 to-brand-600 px-4 py-3 text-white">
+            <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-accent-500/30 blur-2xl" />
+            <span className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-mark.svg" alt="" className="h-10 w-10 rounded-xl bg-white p-1 shadow-md" />
+              <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-brand-800" />
+            </span>
+            <div className="relative flex-1 leading-tight">
               <p className="font-semibold">{t("chat.title")}</p>
               <p className="text-xs text-brand-100">{t("chat.subtitle")}</p>
             </div>
@@ -181,13 +210,23 @@ export function ChatWidget() {
                       ))}
                     </div>
                   )}
+                  {m.quote && (
+                    <div className="mt-2 grid gap-1.5">
+                      {m.quote.items.some((it) => it.price > 0 && it.stock > 0) && (m.added ? (
+                        <Link href="/cart" className="rounded-lg bg-emerald-600 px-3 py-2 text-center text-xs font-bold text-white hover:bg-emerald-700">✓ {t("chat.addedGoCart")}</Link>
+                      ) : (
+                        <button type="button" onClick={() => addQuote(i, m.quote!)} className="rounded-lg bg-accent-500 px-3 py-2 text-xs font-bold text-white hover:bg-accent-600">🛒 {t("chat.addAllToCart")}</button>
+                      ))}
+                      <a href={m.quote.pdf} target="_blank" rel="noopener" className="rounded-lg bg-brand-700 px-3 py-2 text-center text-xs font-bold text-white hover:bg-brand-800">📄 {t("chat.downloadQuote")}</a>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
             {messages.length === 1 && (
               <div className="flex flex-wrap gap-2">
                 {QUICK.map((q, qi) => (
-                  <button key={q} onClick={() => send(t(q), qi === 3)} className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-600 hover:bg-brand-50">{t(q)}</button>
+                  <button key={q} onClick={() => (q === "chat.q8" ? (setInput(t("chat.quotePrefill")), inputRef.current?.focus()) : send(t(q), qi === 4))} className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 ${q === "chat.q8" ? "bg-accent-500 font-semibold text-white ring-accent-500 hover:bg-accent-600" : "bg-white text-brand-700 ring-brand-600 hover:bg-brand-50"}`}>{q === "chat.q8" ? "🧾 " : ""}{t(q)}</button>
                 ))}
               </div>
             )}
@@ -208,6 +247,7 @@ export function ChatWidget() {
           <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex gap-2 border-t border-slate-200 p-2">
             <label htmlFor="chat-input" className="sr-only">{t("chat.yourMessage")}</label>
             <input
+              ref={inputRef}
               id="chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}

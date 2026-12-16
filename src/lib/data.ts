@@ -257,6 +257,16 @@ export async function getWorkshopNote(path: string): Promise<import("./expert").
   return cleanNote(data?.value ?? null);
 }
 
+// Company details for quotations and invoices (Admin → Company details).
+export async function getCompany(): Promise<import("./company").Company> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { cleanCompany } = await import("./company");
+  const { data } = await supabase.from("site_content").select("value").eq("key", "company").maybeSingle();
+  return cleanCompany(data?.value ?? {});
+}
+
 // CNC comparison switches from Admin → CNC comparison: whole section on/off, hidden machines, hidden photos.
 export type CncSettings = { enabled: boolean; hidden: string[]; hiddenPhotos: string[] };
 export async function getCncSettings(): Promise<CncSettings> {

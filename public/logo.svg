@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 72" role="img" aria-label="PCBDukaan – Industrial PCBs &amp; Electronics">
-<g transform="translate(4 4)"><g fill="#14306f"><rect x="10" y="10" width="44" height="44" rx="9"/><rect x="2" y="19" width="10" height="4" rx="2"/><rect x="2" y="30" width="10" height="4" rx="2"/><rect x="2" y="41" width="10" height="4" rx="2"/><rect x="52" y="19" width="10" height="4" rx="2"/><rect x="52" y="30" width="10" height="4" rx="2"/><rect x="52" y="41" width="10" height="4" rx="2"/><rect x="19" y="2" width="4" height="10" rx="2"/><rect x="30" y="2" width="4" height="10" rx="2"/><rect x="41" y="2" width="4" height="10" rx="2"/><rect x="19" y="52" width="4" height="10" rx="2"/><rect x="30" y="52" width="4" height="10" rx="2"/><rect x="41" y="52" width="4" height="10" rx="2"/></g><path d="M24 44V20h8.5a8 8 0 0 1 0 16H24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="44" r="4.5" fill="#f97316"/><circle cx="24" cy="44" r="1.6" fill="#14306f"/></g>
+<g transform="translate(4 4)"><defs>
+    <linearGradient id="lgBag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b6ae3"/><stop offset=".5" stop-color="#1d3f97"/><stop offset="1" stop-color="#0d1f49"/></linearGradient>
+    <linearGradient id="lgOr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc27a"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+  </defs>
+  <path d="M22 21v-4.5a10 10 0 0 1 20 0V21" fill="none" stroke="#14306f" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M8.5 20.5h47l-3.7 33.2a6.5 6.5 0 0 1-6.5 5.8H18.7a6.5 6.5 0 0 1-6.5-5.8z" fill="url(#lgBag)"/>
+  <path d="M8.5 20.5h47l-.6 5.2H9.1z" fill="#ffffff" opacity=".14"/>
+  <circle cx="22" cy="21" r="3" fill="url(#lgOr)"/><circle cx="42" cy="21" r="3" fill="url(#lgOr)"/>
+  <path d="M45.5 33h4.5l2-2" fill="none" stroke="#8fb0f8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+  <circle cx="52.6" cy="30.4" r="1.4" fill="#8fb0f8" opacity=".9"/>
+  <path d="M26.5 50.5V30h7.5a7.2 7.2 0 0 1 0 14.4h-7.5" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="26.5" cy="51" r="4" fill="url(#lgOr)" stroke="#0d1f49" stroke-width="1.4"/>
+  <circle cx="26.5" cy="51" r="1.3" fill="#0d1f49"/></g>
 <text x="80" y="42" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#14306f">PCB<tspan fill="#f97316">Dukaan</tspan></text>
 <text x="81" y="61" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.4" fill="#64748b">INDUSTRIAL PCBs &amp; ELECTRONICS</text>
 </svg>

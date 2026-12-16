@@ -1,7 +1,8 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { formatINR, formatINR2 } from "./format";
-import { REPAIR_STATUS_LABEL, SELLER, STORE } from "./constants";
+import { REPAIR_STATUS_LABEL, STORE } from "./constants";
+import { getCompany } from "./data";
 import { invoiceTotals } from "./invoice";
 import { invoiceFileName, invoicePdf } from "./invoice-pdf";
 import { ORDER_STEPS, type OrderEvent } from "./order-events";
@@ -145,7 +146,8 @@ export async function sendOrderEmails(order: Order) {
 // printable / PDF invoice in the customer's account.
 export async function sendInvoiceEmail(order: Order) {
   if (!order.email) return false;
-  const tot = invoiceTotals(order);
+  const SELLER = await getCompany();
+  const tot = invoiceTotals(order, SELLER.state);
   const td = "padding:6px 4px;border-bottom:1px solid #e2e8f0;vertical-align:top";
   const rows = (order.order_items ?? [])
     .map((i: OrderItem, n) => `<tr>

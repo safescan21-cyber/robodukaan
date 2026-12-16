@@ -6,7 +6,7 @@ import { clientIp } from "@/lib/client-ip";
 import { formatINR, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
-import { quickQuote, stripQuantity } from "@/lib/chat-quote";
+import { multiQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
 
 // Website chat assistant. Answers with a small AI model running on this server
 // (Ollama, see deploy/ensure-chat.sh), grounded in the live product catalog.
@@ -34,7 +34,7 @@ async function allFacts(): Promise<Fact[]> {
   factsCache = { at: Date.now(), facts };
   return facts;
 }
-type FoundProduct = { name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number };
+type FoundProduct = { id?: string; name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number; icon?: string | null };
 
 // The AI model runs on the shop's own server. At most CHAT_MAX_AI answers are written at the same time;
 // anyone above that gets the instant product-search answer, so a burst of chats never slows the shop.
@@ -73,7 +73,7 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
     const filter = catIds.length ? `${nameOr},category_id.in.(${catIds.join(",")})` : nameOr;
     return supabase
       .from("products")
-      .select("name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, category:categories(name)")
+      .select("id, name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, category:categories(name, icon)")
       .eq("is_active", true)
       .or(filter)
       .order("is_featured", { ascending: false })
@@ -91,7 +91,8 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
   const products = scored.slice(0, 6).map(({ p, score }) => ({
     name: p.name, slug: p.slug, price: Number(p.price), mrp: p.mrp == null ? null : Number(p.mrp), stock: p.stock,
     image: productImage(p), category: (p.category as unknown as { name: string } | null)?.name ?? null, short: p.short_description,
-    tiers: (p as { price_tiers?: unknown }).price_tiers, score,
+    tiers: (p as { price_tiers?: unknown }).price_tiers, score, id: (p as { id?: string }).id,
+    icon: (p.category as unknown as { icon?: string | null } | null)?.icon ?? null,
   }));
   return { products, categories };
 }
@@ -158,7 +159,14 @@ export async function POST(request: Request) {
     allFacts().then((f) => scoreFacts(lastUser.content, f, 3)).catch(() => [] as { f: Fact; score: number }[]),
   ]).then(([found, scored]) => [found, scored.map((x) => x.f), scored] as const);
   // Price / quote with a quantity → instant exact quotation from the catalogue (see lib/chat-quote.ts).
-  const quote = quickQuote(lastUser.content, products);
+  // Several products with quantities in one message ("10 SMPS 24V and 5 relay 24V") → one combined quotation.
+  let quote: QuoteAnswer | null = null;
+  const parts = wantsQuote(lastUser.content) ? quoteParts(lastUser.content).slice(0, 6) : [];
+  if (parts.length >= 2) {
+    const found = await Promise.all(parts.map((p) => findProducts(p.text).then((r) => r.products, () => [] as FoundProduct[])));
+    quote = multiQuote(parts.map((p, i) => ({ ...p, products: found[i] })));
+  }
+  quote ??= quickQuote(lastUser.content, products);
   // Remember the question (no personal data) so the admin can teach better answers.
   db().rpc("log_chat_question", { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: quote ? "quote" : aiActive >= CHAT_MAX_AI ? "busy" : "ai" }).then(() => {}, () => {});
 
@@ -174,8 +182,10 @@ export async function POST(request: Request) {
   };
 
   if (quote) {
-    const shown = products.filter((p) => quote.products.some((q) => q.slug === p.slug));
-    return new Response(quote.reply, { headers: { ...headers, "X-Chat-Products": card(shown), "X-Chat-Mode": "quote" } });
+    const shown = quote.products as FoundProduct[];
+    return new Response(quote.reply, {
+      headers: { ...headers, "X-Chat-Products": card(shown), "X-Chat-Mode": "quote", ...(quote.quote ? { "X-Chat-Quote": encodeURIComponent(JSON.stringify(quote.quote)) } : {}) },
+    });
   }
 
   // A clear match with one of the shop's own answers (Admin → AI assistant) and no product question:

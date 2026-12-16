@@ -1,14 +1,15 @@
-import { SELLER, STORE } from "@/lib/constants";
+import { STORE } from "@/lib/constants";
+import { DEFAULT_COMPANY, type Company } from "@/lib/company";
 import { formatDate, formatINR2, rupeesInWords } from "@/lib/format";
 import { invoiceTotals } from "@/lib/invoice";
 import type { Order } from "@/lib/types";
 
-// GST tax invoice for one order (A4, print-friendly). Seller details come from SELLER in lib/constants.
-export function InvoiceView({ order }: { order: Order }) {
+// GST tax invoice for one order (A4, print-friendly). Seller details come from Admin → Company details.
+export function InvoiceView({ order, seller = DEFAULT_COMPANY }: { order: Order; seller?: Company }) {
   const items = order.order_items ?? [];
-  const { subtotal, discount, shipping, taxable, taxLines } = invoiceTotals(order);
+  const { subtotal, discount, shipping, taxable, taxLines } = invoiceTotals(order, seller.state);
 
-  const company = SELLER.companyName || STORE.name;
+  const company = seller.companyName || STORE.name;
   const issued = Boolean(order.invoice_number);
   const cell = "border border-slate-300 px-2 py-1.5";
 
@@ -25,11 +26,11 @@ export function InvoiceView({ order }: { order: Order }) {
               <img src="/logo-mark.svg" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
               <div>
               <p className="text-xl font-bold">{company}</p>
-              {SELLER.address && <p className="whitespace-pre-line text-slate-700">{SELLER.address}</p>}
-              {SELLER.state && <p className="text-slate-700">State: {SELLER.state}</p>}
-              <p className="text-slate-700">{STORE.email}{STORE.phone ? ` · ${STORE.phone}` : ""} · pcbdukaan.com</p>
-              {SELLER.gstin && <p className="font-semibold">GSTIN: {SELLER.gstin}</p>}
-              {SELLER.pan && <p>PAN: {SELLER.pan}</p>}
+              {seller.address && <p className="whitespace-pre-line text-slate-700">{seller.address}</p>}
+              {seller.state && <p className="text-slate-700">State: {seller.state}</p>}
+              <p className="text-slate-700">{seller.email}{seller.phone ? ` · ${seller.phone}` : ""} · pcbdukaan.com</p>
+              {seller.gstin && <p className="font-semibold">GSTIN: {seller.gstin}</p>}
+              {seller.pan && <p>PAN: {seller.pan}</p>}
               </div>
             </div>
             <div className="shrink-0 text-right">

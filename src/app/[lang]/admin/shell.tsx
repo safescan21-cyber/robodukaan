@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/admin/partners", label: "Partners", icon: "🤝" },
   { href: "/admin/course", label: "Repair course", icon: "🎓" },
   { href: "/admin/repair-terms", label: "Repair promises", icon: "🤝" },
+  { href: "/admin/company", label: "Company details", icon: "🏢" },
   { href: "/admin/business-links", label: "Business links", icon: "🔗" },
   { href: "/admin/seo", label: "SEO settings", icon: "🔍" },
   { href: "/admin/workshop-notes", label: "Workshop notes", icon: "✍️" },

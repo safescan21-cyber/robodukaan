@@ -6,11 +6,13 @@ import { useParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase-browser";
 import { useI18n } from "@/i18n/client";
 import { InvoiceView } from "@/components/admin/InvoiceView";
+import { useCompany } from "@/lib/company-client";
 import { downloadInvoicePdf } from "@/lib/invoice-download";
 import type { Order } from "@/lib/types";
 
 // Customer's GST invoice for one of their orders (linked from the order-confirmed email and WhatsApp).
 function MyInvoice() {
+  const seller = useCompany();
   const { id } = useParams<{ id: string }>();
   const { t } = useI18n();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
@@ -40,7 +42,7 @@ function MyInvoice() {
         )}
       </div>
       {order.invoice_number
-        ? <InvoiceView order={order} />
+        ? <InvoiceView order={order} seller={seller} />
         : <p className="rounded-md bg-sky-50 p-4 text-sm text-sky-900">{t("invoice.notYet")}</p>}
     </div>
   );

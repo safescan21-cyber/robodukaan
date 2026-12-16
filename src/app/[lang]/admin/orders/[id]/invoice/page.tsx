@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase-browser";
-import { SELLER } from "@/lib/constants";
+import { useCompany } from "@/lib/company-client";
 import { InvoiceView } from "@/components/admin/InvoiceView";
 import { downloadInvoicePdf } from "@/lib/invoice-download";
 import type { Order } from "@/lib/types";
 
 function Invoice() {
+  const seller = useCompany();
   const { id } = useParams<{ id: string }>();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [issuing, setIssuing] = useState(false);
@@ -46,7 +47,7 @@ function Invoice() {
   if (order === undefined) return <div className="h-96 animate-pulse rounded-md bg-slate-100" />;
   if (order === null) return <p>Order not found. <Link href="/admin/orders" className="text-brand-700 underline">Back</Link></p>;
 
-  const missing = [!SELLER.gstin && "GSTIN", !SELLER.address && "address", !SELLER.state && "state"].filter(Boolean);
+  const missing = [!seller.gstin && "GSTIN", !seller.address && "address", !seller.state && "state"].filter(Boolean);
 
   return (
     <div className="space-y-4">
@@ -70,9 +71,9 @@ function Invoice() {
       )}
 
       {missing.length > 0 && (
-        <p className="rounded bg-amber-50 p-3 text-sm text-amber-800 print:hidden">Not on the invoice yet: company {missing.join(", ")}. Until the state is set, tax shows as one “GST” line instead of CGST + SGST / IGST.</p>
+        <p className="rounded bg-amber-50 p-3 text-sm text-amber-800 print:hidden">Not on the invoice yet: company {missing.join(", ")} (add them in <Link href="/admin/company" className="font-semibold underline">Admin → Company details</Link>). Until the state is set, tax shows as one “GST” line instead of CGST + SGST / IGST.</p>
       )}
-      <InvoiceView order={order} />
+      <InvoiceView order={order} seller={seller} />
     </div>
   );
 }
