@@ -20,11 +20,24 @@ log() { echo "$(date '+%F %T') [bot-limits] $*" >> "$LOG"; }
 [ "$(id -u)" -eq 0 ] || exit 0
 [ -f "$SITE" ] && command -v nginx >/dev/null || exit 0
 
-if [ -f /etc/robodukaan/bot-limits-off ]; then
-  if [ -f "$CONF" ] || grep -q 'pd_block_bot' "$SITE"; then
+# OFF since 16 Dec 2026 (owner's choice: all bots welcome). Set to "on" to use the limits below again.
+MODE=off
+
+if [ "$MODE" = off ] || [ -f /etc/robodukaan/bot-limits-off ]; then
+  # Also lifts the older 403 for SEO bots ($bad_bot, added in the Dec 2026 speed-up), so no bot is blocked.
+  if [ -f "$CONF" ] || grep -qE 'pd_block_bot|\$bad_bot' "$SITE"; then
+    cp -a "$SITE" "/etc/robodukaan/robodukaan-site.before-unblock"
+    [ -f "$CONF" ] && cp -a "$CONF" /etc/robodukaan/pcbdukaan-botlimits.conf.off
     rm -f "$CONF" "$MARK"
-    sed -i '/pd_block_bot/d' "$SITE"
-    nginx -t >/dev/null 2>&1 && systemctl reload nginx && log "turned off"
+    sed -i -E '/pd_block_bot|if \(\$bad_bot\)/d' "$SITE"
+    if nginx -t >/dev/null 2>&1; then
+      systemctl reload nginx && log "all bot blocks and limits turned off"
+    else
+      cp -a /etc/robodukaan/robodukaan-site.before-unblock "$SITE"
+      [ -f /etc/robodukaan/pcbdukaan-botlimits.conf.off ] && cp -a /etc/robodukaan/pcbdukaan-botlimits.conf.off "$CONF"
+      nginx -t >/dev/null 2>&1 && systemctl reload nginx
+      log "turning bot limits off failed the nginx test – left as they were"
+    fi
   fi
   exit 0
 fi
