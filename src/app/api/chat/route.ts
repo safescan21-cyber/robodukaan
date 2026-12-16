@@ -7,6 +7,7 @@ import { formatINR, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
 import { multiQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
+import { rankProducts } from "@/lib/product-match";
 
 // Website chat assistant. Answers with a small AI model running on this server
 // (Ollama, see deploy/ensure-chat.sh), grounded in the live product catalog.
@@ -56,43 +57,39 @@ function allowed(ip: string) {
   return true;
 }
 
-const STOP = new Set("i im me my we our you your a an the and or for to of in on with is are be need want looking look find show any some have has do does can could please price cost buy get best good which what kya hai chahiye mujhe ka ki ke me se aur ko bhi koi hello hi hey quote quotation qtn rate rates pricing costing estimate total pcs nos qty quantity units pieces piece kitna kitne kitni daam bhav keemat kimat send give".split(" "));
+
+// The whole active catalogue, cached for 2 minutes (a few hundred rows) and ranked in memory by
+// lib/product-match.ts – much better than a database text search for chat messages like
+// "price of 5 SMPS 24V 5A" or "hot air rework station quote".
+type CatalogRow = {
+  id: string; name: string; slug: string; price: number | string; mrp: number | string | null; stock: number;
+  image_url: string | null; images: string[] | null; short_description: string | null; price_tiers: unknown;
+  sku: string | null; brand: string | null; equivalents?: string | null;
+  category: { name: string; icon: string | null } | null;
+};
+let catalogCache: { at: number; rows: CatalogRow[]; categories: { name: string; slug: string }[] } | null = null;
+async function catalog() {
+  if (catalogCache && Date.now() - catalogCache.at < 120_000) return catalogCache;
+  const supabase = db();
+  const cols = "id, name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, sku, brand, category:categories(name, icon)";
+  const [cats, withEq] = await Promise.all([
+    supabase.from("categories").select("name, slug").order("sort_order"),
+    supabase.from("products").select(`${cols}, equivalents`).eq("is_active", true).limit(5000),
+  ]);
+  // "equivalents" (other brands' part numbers) came with update 009 – fall back without it.
+  const rows = withEq.error ? (await supabase.from("products").select(cols).eq("is_active", true).limit(5000)).data : withEq.data;
+  if (!rows) return catalogCache ?? { at: 0, rows: [], categories: [] };
+  catalogCache = { at: Date.now(), rows: rows as unknown as CatalogRow[], categories: (cats.data ?? []) as { name: string; slug: string }[] };
+  return catalogCache;
+}
 
 async function findProducts(text: string): Promise<{ products: FoundProduct[]; categories: { name: string; slug: string }[] }> {
-  const supabase = db();
-  const { data: cats } = await supabase.from("categories").select("id, name, slug").order("sort_order");
-  const categories = (cats ?? []).map((c) => ({ name: c.name as string, slug: c.slug as string }));
-
-  const words = [...new Set(text.toLowerCase().replace(/[^a-z0-9.\s-]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !STOP.has(w)))].slice(0, 6);
-  if (words.length === 0) return { products: [], categories };
-
-  const catIds = (cats ?? []).filter((c) => words.some((w) => (c.name as string).toLowerCase().includes(w) || (c.slug as string).includes(w))).map((c) => c.id);
-  // "equivalents" = other brands' part numbers a product replaces, so "E2E-X8MD1" finds our sensor.
-  const query = (withEquivalents: boolean) => {
-    const nameOr = words.flatMap((w) => [`name.ilike.%${w}%`, `short_description.ilike.%${w}%`, `brand.ilike.%${w}%`, `sku.ilike.%${w}%`, ...(withEquivalents ? [`equivalents.ilike.%${w}%`] : [])]).join(",");
-    const filter = catIds.length ? `${nameOr},category_id.in.(${catIds.join(",")})` : nameOr;
-    return supabase
-      .from("products")
-      .select("id, name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, category:categories(name, icon)")
-      .eq("is_active", true)
-      .or(filter)
-      .order("is_featured", { ascending: false })
-      .limit(30);
-  };
-  let { data, error } = await query(true);
-  if (error) ({ data, error } = await query(false)); // before migration 009
-
-  // Rank by how many search words each product matches.
-  const scored = (data ?? []).map((p) => {
-    const hay = `${p.name} ${p.short_description ?? ""} ${(p.category as unknown as { name: string } | null)?.name ?? ""}`.toLowerCase();
-    return { p, score: words.filter((w) => hay.includes(w)).length };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  const products = scored.slice(0, 6).map(({ p, score }) => ({
+  const { rows, categories } = await catalog();
+  const ranked = rankProducts(rows.map((r) => ({ ...r, price: Number(r.price), category: r.category?.name ?? null, row: r })), text);
+  const products = ranked.map(({ row: p, score }) => ({
     name: p.name, slug: p.slug, price: Number(p.price), mrp: p.mrp == null ? null : Number(p.mrp), stock: p.stock,
-    image: productImage(p), category: (p.category as unknown as { name: string } | null)?.name ?? null, short: p.short_description,
-    tiers: (p as { price_tiers?: unknown }).price_tiers, score, id: (p as { id?: string }).id,
-    icon: (p.category as unknown as { icon?: string | null } | null)?.icon ?? null,
+    image: productImage(p), category: p.category?.name ?? null, short: p.short_description,
+    tiers: p.price_tiers, score, id: p.id, icon: p.category?.icon ?? null,
   }));
   return { products, categories };
 }
@@ -152,10 +149,11 @@ export async function POST(request: Request) {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   if (!lastUser) return new Response("Please type a message.", { status: 400 });
 
-  // Search with the last two customer messages so follow-ups keep context.
+  // Search the last message; a follow-up without product words ("make it 20") uses the previous one too.
   const userTexts = messages.filter((m) => m.role === "user").slice(-2).map((m) => stripQuantity(m.content)).join(" ");
+  const none = { products: [] as FoundProduct[], categories: [] as { name: string; slug: string }[] };
   const [{ products, categories }, facts, scored] = await Promise.all([
-    findProducts(userTexts).catch(() => ({ products: [] as FoundProduct[], categories: [] as { name: string; slug: string }[] })),
+    findProducts(stripQuantity(lastUser.content)).then((r) => (r.products.length ? r : findProducts(userTexts))).catch(() => none),
     allFacts().then((f) => scoreFacts(lastUser.content, f, 3)).catch(() => [] as { f: Fact; score: number }[]),
   ]).then(([found, scored]) => [found, scored.map((x) => x.f), scored] as const);
   // Price / quote with a quantity → instant exact quotation from the catalogue (see lib/chat-quote.ts).

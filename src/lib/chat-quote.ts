@@ -6,6 +6,7 @@
 import { STORE } from "./constants";
 import { formatINR2, gstFor, GST_RATE, onRequest, shippingFor, FREE_SHIPPING_FROM } from "./format";
 import { nextTier, unitPrice, validTiers } from "./pricing";
+import { isClearMatch } from "./product-match";
 
 export type QuoteProduct = {
   id?: string; name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number;
@@ -23,13 +24,16 @@ export type ChatQuote = {
 
 const QUOTE_WORDS = /\b(quote|quotation|qtn|quot|rate|rates|price|prices|pricing|cost|costing|estimate|total|how\s+much|kitna|kitne|kitni|daam|dam|bhav|keemat|kimat)\b/i;
 const UNIT = "(?:pcs?|pieces?|nos?\\.?|numbers?|units?|qty|quantity|sets?|ea|each|pc\\.?)";
+// Words that follow a number but are part of the product, not a quantity: "4 channel relay", "24 V", "3 wire PT100".
+const NOT_QTY = "(?:v|vdc|vac|a|amps?|w|watts?|kw|kva|va|ma|mv|hp|mm|cm|m|kg|g|ton|tons|volts?|rpm|mpa|bar|psi|ch|channels?|pins?|ways?|poles?|digits?|wires?|phases?|cores?|ports?|zones?|axis|axes|inch|inches|mah|ah|ohms?|k|uf|mf|pf|nf|bits?|mhz|khz|hz|deg|degrees?|c|f|lines?|rows?|stages?|step|steps|layers?|amp|output|outputs|input|inputs|di|do|ai|ao|slot|slots|speed|speeds|point|points|ft|feet|meter|meters|metre|metres|years?|months?|days?|hours?|hrs?|mins?|minutes?|sec|seconds?|kgs|gm|gms|ltr|litre|litres|liters?|ml)";
 const QTY_PATTERNS = [
   new RegExp(`(\\d{1,5})\\s*${UNIT}(?![a-z])`, "i"),             // 10 pcs, 5nos, 2 units
   /\b(?:qty|quantity|qnty|qty\.)\s*[:=\-]?\s*(\d{1,5})\b/i,          // qty 10, quantity: 25
   /\b(\d{1,5})\s*[x×]\s+(?=[a-z])/i,                               // 10 x SMPS
-  /\b[x×]\s*(\d{1,5})\b(?!\s*(?:mm|v|a|w|kw|hp|rpm|bar|mpa))/i,    // SMPS x 10
-  /^\s*(\d{1,4})\s+(?!(?:v|a|w|kw|hp|mm|volts?|amps?|watts?|rpm|mpa|bar)\b)(?=[a-z])/i, // "10 SMPS 24V" (number first)
-  /\b(?:make\s+it|change\s+to|need|want|chahiye|order)\s+(\d{1,5})\b(?!\s*(?:v|a|w|kw|hp|mm|rpm))/i, // make it 20
+  /\b[x×]\s*(\d{1,5})\b(?!\s*(?:mm|v|a|w|kw|hp|rpm|bar|mpa)\b)/i,  // SMPS x 10
+  new RegExp(`^\\s*(\\d{1,4})\\s+(?!${NOT_QTY}\\b)(?=[a-z])`, "i"),  // "10 SMPS 24V" (number first)
+  new RegExp(`\\b(?:make\\s+it|change\\s+to|need|want|chahiye|order|for|of|send|buy|require|required)\\s+(\\d{1,5})\\s+(?!${NOT_QTY}\\b)(?=[a-z])`, "i"), // need 2 weighing indicator, for 4 load cell
+  new RegExp(`\\b(\\d{1,4})\\s+(?!${NOT_QTY}\\b)(?=[a-z]{3,})`, "i"), // "… 5 smps 24v" anywhere – last resort
 ];
 
 export function quoteQuantity(text: string): number | null {
@@ -103,10 +107,8 @@ function stockNote(p: QuoteProduct, qty: number) {
 }
 
 // Clear match = the only result, or 2+ search words matched and it beats the next one.
-function clearMatch(products: QuoteProduct[]) {
-  const top = products[0];
-  return products.length === 1 || ((top.score ?? 0) >= 2 && (top.score ?? 0) > (products[1].score ?? 0));
-}
+// One product clearly ahead of the others (scores from lib/product-match.ts) → quote it directly.
+const clearMatch = (products: QuoteProduct[]) => isClearMatch(products);
 
 function totalsBlock(t: QuoteTotals) {
   return [
