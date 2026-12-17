@@ -4,7 +4,7 @@ import { REPAIR_SERVICES } from "./seo-content";
 
 // What the chat assistant knows about the shop – built from the site's own settings and pages, so it never
 // invents policies. Admin → AI assistant adds more answers (table ai_knowledge); those come first.
-export type Fact = { topic: string; keywords: string[]; text: string; custom?: boolean };
+export type Fact = { topic: string; keywords: string[]; text: string; custom?: boolean; id?: number };
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
@@ -95,12 +95,13 @@ export function scoreFacts(message: string, facts: Fact[], max = 3): { f: Fact; 
 }
 
 // Admin answers → facts (keywords: the admin's own, plus the important words of the question).
-export function customFacts(rows: { question: string; answer: string; keywords: string | null }[]): Fact[] {
+export function customFacts(rows: { id?: number; question: string; answer: string; keywords: string | null }[]): Fact[] {
   const STOP = new Set("the and for you your are can how what when where which with does have this that from about kya hai ka ki ke product products need get want please there any our will just one".split(" "));
   return rows.map((r) => ({
     topic: r.question,
     text: r.answer,
     custom: true,
+    id: r.id,
     keywords: [
       ...(r.keywords ?? "").split(/[,;]+/).map((k) => k.trim()).filter(Boolean),
       ...norm(r.question).split(/\s+/).filter((w) => w.length >= 3 && !STOP.has(w)),

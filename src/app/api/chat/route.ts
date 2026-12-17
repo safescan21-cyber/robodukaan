@@ -1,5 +1,6 @@
 import { mergeExtras } from "@/lib/repair-extras";
 import { cpus } from "node:os";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { STORE } from "@/lib/constants";
 import { clientIp } from "@/lib/client-ip";
@@ -27,11 +28,11 @@ let factsCache: { at: number; facts: Fact[] } | null = null;
 async function allFacts(): Promise<Fact[]> {
   if (factsCache && Date.now() - factsCache.at < 60_000) return factsCache.facts;
   const [{ data }, online, terms] = await Promise.all([
-    db().from("ai_knowledge").select("question, answer, keywords").eq("is_active", true).limit(300).then((r) => r, () => ({ data: null })),
+    db().from("ai_knowledge").select("id, question, answer, keywords").eq("is_active", true).limit(300).then((r) => r, () => ({ data: null })),
     rzpEnabled().then((x) => !!x, () => false),
     db().from("site_content").select("value").eq("key", "repair_terms").maybeSingle().then((r) => mergeExtras(r.data?.value ?? null), () => mergeExtras(null)),
   ]);
-  const facts = [...customFacts((data as { question: string; answer: string; keywords: string | null }[] | null) ?? []), ...builtInFacts({ onlinePayment: online, repair: terms })];
+  const facts = [...customFacts((data as { id: number; question: string; answer: string; keywords: string | null }[] | null) ?? []), ...builtInFacts({ onlinePayment: online, repair: terms })];
   factsCache = { at: Date.now(), facts };
   return facts;
 }
@@ -105,6 +106,7 @@ function systemPrompt(products: FoundProduct[], categories: { name: string; slug
 Rules:
 - Keep answers short and friendly: at most 4 sentences, plus a short bullet list of products if useful.
 - If the request is vague (e.g. just "SMPS" or "relay"), suggest the closest products AND ask one short question: voltage, current/power, brand/model or quantity.
+- An OWNER'S ANSWER in SHOP FACTS is how the shop owner answers that kind of question: if it fits the customer's message, use it and keep its facts, prices and links exactly.
 - Questions about delivery, payment, GST invoices, returns, warranty, repairs, bulk orders or the account: answer ONLY from SHOP FACTS below, in your own short words, with the page link given there. If SHOP FACTS don't cover it, say you'll need a person to check and give the contact email.
 - Never promise a delivery date, discount or stock that isn't stated. For an existing order, point to /track and the order emails.
 - Only recommend products from the PRODUCTS list below. Never invent products, prices, stock or specifications.
@@ -119,7 +121,7 @@ CATEGORIES:
 ${categories.map((c) => `- ${c.name}: /category/${c.slug}`).join("\n")}
 
 SHOP FACTS:
-${facts.length ? facts.map((f) => `- ${f.topic}: ${f.text}`).join("\n") : "(none needed for this message)"}
+${facts.length ? facts.map((f) => `- ${f.custom ? `OWNER'S ANSWER to "${f.topic}"` : f.topic}: ${f.text}`).join("\n") : "(none needed for this message)"}
 
 PRODUCTS matching the customer's message:
 ${list}`;
@@ -169,8 +171,26 @@ export async function POST(request: Request) {
   quote ??= quickQuote(lastUser.content, products);
   // A price question with no product match ("I need a quotation", or a part we don't list): instant answer too.
   if (!products.length) quote ??= noMatchQuote(lastUser.content);
-  // Remember the question (no personal data) so the admin can teach better answers.
-  db().rpc("log_chat_question", { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: quote ? "quote" : aiActive >= CHAT_MAX_AI ? "busy" : "ai" }).then(() => {}, () => {});
+  // Remember the question (no personal data), the chat's reply and the customer's 👍/👎 (see lib below), so the
+  // admin can approve good replies or correct bad ones in Admin → AI assistant – that's how the chat learns.
+  const turn = randomUUID();
+  let logged: Promise<unknown> | null = null;
+  const remember = (mode: string, answer?: string) => {
+    const args = { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: mode };
+    logged = Promise.resolve(db().rpc("log_chat_turn", { ...args, p_key: turn, p_answer: answer ?? null }))
+      // Database update 039 not applied yet: keep logging the question the old way.
+      .then((r) => (r.error ? db().rpc("log_chat_question", args) : r))
+      .catch(() => {});
+  };
+  const rememberAnswer = (answer: string) => {
+    const text = answer.replace(/\u200B/g, "").trim();
+    if (text) (logged ?? Promise.resolve()).then(() => db().rpc("save_chat_answer", { p_key: turn, p_answer: text })).then(() => {}, () => {});
+  };
+  // Counts how often each of the admin's own answers is used (shown in Admin → AI assistant).
+  const countUse = (list: Fact[]) => {
+    const ids = list.filter((f) => f.custom && f.id).map((f) => f.id!);
+    if (ids.length) Promise.resolve(db().rpc("count_knowledge_use", { p_ids: ids })).then(() => {}, () => {});
+  };
 
   // Product cards under the answer (without the price breaks and search score used for quotes).
   const card = (list: FoundProduct[]) => encodeURIComponent(JSON.stringify(list.slice(0, 4).map((p) => ({
@@ -181,9 +201,11 @@ export async function POST(request: Request) {
     "Cache-Control": "no-store",
     "X-Accel-Buffering": "no",
     "X-Chat-Products": card(products),
+    "X-Chat-Turn": turn,
   };
 
   if (quote) {
+    remember("quote", quote.reply);
     const shown = quote.products as FoundProduct[];
     return new Response(quote.reply, {
       headers: { ...headers, "X-Chat-Products": card(shown), "X-Chat-Mode": "quote", ...(quote.quote ? { "X-Chat-Quote": encodeURIComponent(JSON.stringify(quote.quote)) } : {}) },
@@ -194,12 +216,18 @@ export async function POST(request: Request) {
   // reply with that answer word for word, instantly – the small AI model can garble short facts.
   const top = scored[0];
   if (!replyLanguage && !products.length && top?.f.custom && top.score >= 3 && (scored.length === 1 || scored[1].score < top.score)) {
+    remember("faq", top.f.text);
+    countUse([top.f]);
     return new Response(top.f.text, { headers: { ...headers, "X-Chat-Mode": "faq" } });
   }
 
   if (aiActive >= CHAT_MAX_AI) {
-    return new Response(fallbackReply(products, categories, facts), { headers: { ...headers, "X-Chat-Mode": "busy" } });
+    const reply = fallbackReply(products, categories, facts);
+    remember("busy", reply);
+    return new Response(reply, { headers: { ...headers, "X-Chat-Mode": "busy" } });
   }
+  remember("ai");
+  countUse(facts);
   aiActive++;
   let released = false;
   const release = () => { if (!released) { released = true; aiActive--; } };
@@ -212,6 +240,7 @@ export async function POST(request: Request) {
   const timer = setTimeout(() => abort.abort(), 90_000);
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let buffer = "";
+  let written = "";
   const finish = () => { clearTimeout(timer); release(); };
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -235,7 +264,9 @@ export async function POST(request: Request) {
         reader = upstream.body.getReader();
       } catch {
         finish();
-        controller.enqueue(encoder.encode(fallbackReply(products, categories, facts)));
+        const reply = fallbackReply(products, categories, facts);
+        rememberAnswer(reply);
+        controller.enqueue(encoder.encode(reply));
         controller.close();
       }
     },
@@ -247,11 +278,13 @@ export async function POST(request: Request) {
         ({ value, done } = await reader.read());
       } catch {
         finish();
+        rememberAnswer(written);
         controller.close();
         return;
       }
       if (done) {
         finish();
+        rememberAnswer(written);
         controller.close();
         return;
       }
@@ -262,7 +295,10 @@ export async function POST(request: Request) {
         if (!line.trim()) continue;
         try {
           const chunk = JSON.parse(line);
-          if (chunk.message?.content) controller.enqueue(encoder.encode(chunk.message.content));
+          if (chunk.message?.content) {
+            written += chunk.message.content;
+            controller.enqueue(encoder.encode(chunk.message.content));
+          }
         } catch {
           /* ignore partial lines */
         }
@@ -270,6 +306,7 @@ export async function POST(request: Request) {
     },
     cancel() {
       finish();
+      rememberAnswer(written); // the visitor closed the chat mid-answer: keep what was written
       abort.abort();
       reader?.cancel().catch(() => {});
     },
