@@ -1,7 +1,7 @@
 import Link from "@/i18n/client";
 import { getShopCategories, getCncSettings, hasCaseStudies } from "@/lib/data";
 import { FREE_SHIPPING_FROM, formatINR } from "@/lib/format";
-import { STORE } from "@/lib/constants";
+import { ContactNumber } from "./ContactNumber";
 import { HeaderActions } from "./HeaderActions";
 import { CategoryMenu } from "./CategoryMenu";
 import { MobileMenu } from "./MobileMenu";
@@ -32,7 +32,7 @@ export async function Header() {
             <span className="hidden sm:inline-flex"><VisitorCounter /></span>
             <LanguageSwitcher />
             <Link href="/track" className="hidden hover:text-white sm:inline">{t("nav.trackOrder")}</Link>
-            {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="hidden hover:text-white sm:inline">📞 {STORE.phone}</a>}
+            <ContactNumber className="hidden font-semibold text-white sm:inline-flex" iconClass="h-3.5 w-3.5" />
           </div>
         </div>
       </div>

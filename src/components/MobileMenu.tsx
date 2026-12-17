@@ -9,6 +9,7 @@ import { useAuth } from "./AuthProvider";
 import { LogoutButton } from "./LogoutButton";
 import { useI18n } from "@/i18n/client";
 import { STORE } from "@/lib/constants";
+import { PhoneIcon, WhatsAppIcon } from "./ContactNumber";
 
 export function MobileMenu({ categories, showCnc = true, showCaseStudies = false }: { categories: Category[]; showCnc?: boolean; showCaseStudies?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -47,8 +48,8 @@ export function MobileMenu({ categories, showCnc = true, showCaseStudies = false
             {(STORE.phone || STORE.whatsapp) && (
               // One tap to call or WhatsApp the shop (number set in lib/constants.ts).
               <div className="flex gap-2 border-b border-slate-200 p-4 text-sm">
-                {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="flex-1 rounded-md bg-slate-900 py-2 text-center font-semibold text-white">📞 {t("contact.call")}</a>}
-                {STORE.whatsapp && <a href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-md bg-[#25D366] py-2 text-center font-semibold text-white">WhatsApp</a>}
+                {STORE.whatsapp && <a href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#25D366] py-2 font-semibold text-white"><WhatsAppIcon className="h-5 w-5" /><span dir="ltr">{STORE.phone || `+${STORE.whatsapp}`}</span></a>}
+                {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 py-2 font-semibold text-white" aria-label={`${t("contact.call")} ${STORE.phone}`}><PhoneIcon className="h-4 w-4" />{t("contact.call")}</a>}
               </div>
             )}
             <p className="px-4 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">{t("footer.categories")}</p>

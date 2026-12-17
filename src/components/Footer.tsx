@@ -5,6 +5,7 @@ import { JsonLd } from "./JsonLd";
 import { siteSections } from "@/lib/site-sections";
 import { STORE } from "@/lib/constants";
 import { Logo } from "./Logo";
+import { ContactNumber } from "./ContactNumber";
 import { VisitorCounter } from "./VisitorCounter";
 import { getT } from "@/i18n/server";
 
@@ -40,7 +41,7 @@ export async function Footer() {
           <p className="mt-4 max-w-sm text-sm leading-relaxed">
             {t("footer.about")}
           </p>
-          {STORE.phone && <p className="mt-4 text-sm">📞 <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="hover:text-white">{STORE.phone}</a></p>}
+          {(STORE.phone || STORE.whatsapp) && <p className="mt-4 text-sm text-white"><ContactNumber /></p>}
           <p className="mt-4 text-sm">✉️ <a href={`mailto:${STORE.email}`} className="hover:text-white">{STORE.email}</a></p>
         </div>
         <div>
