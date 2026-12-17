@@ -100,6 +100,7 @@ const dict: Record<string, string> = {
   "chat.helpfulYes": "네, 도움이 됐어요",
   "chat.helpfulNo": "아니요, 도움이 안 됐어요",
   "chat.helpfulThanks": "알려 주셔서 감사합니다!",
+  "chat.writingMore": "더 자세한 답변을 작성하는 중…",
   "chat.view": "보기",
   "chat.yourMessage": "메시지",
   "checkout.codText": "주문 도착 시 현금 또는 UPI로 결제하세요.",

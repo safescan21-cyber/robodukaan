@@ -100,6 +100,7 @@ const dict: Record<string, string> = {
   "chat.helpfulYes": "ہاں، مفید تھا",
   "chat.helpfulNo": "نہیں، مفید نہیں تھا",
   "chat.helpfulThanks": "بتانے کا شکریہ!",
+  "chat.writingMore": "مکمل جواب لکھا جا رہا ہے…",
   "chat.view": "دیکھیں",
   "chat.yourMessage": "آپ کا پیغام",
   "checkout.codText": "آرڈر پہنچنے پر نقد یا UPI سے ادائیگی کریں۔",

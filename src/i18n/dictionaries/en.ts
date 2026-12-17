@@ -143,6 +143,7 @@ const dict: Record<string, string> = {
   "chat.helpfulYes": "Yes, helpful",
   "chat.helpfulNo": "No, not helpful",
   "chat.helpfulThanks": "Thanks for telling us!",
+  "chat.writingMore": "Writing a fuller answer…",
   "chat.view": "view",
   "chat.yourMessage": "Your message",
   "login.google": "Continue with Google",
