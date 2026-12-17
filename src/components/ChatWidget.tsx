@@ -7,6 +7,7 @@ import { playChatSound, setSoundEnabled, soundEnabled } from "@/lib/chat-sound";
 import { formatINR, onRequest } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
 import { useCart } from "./CartProvider";
+import { QuoteForm } from "./QuoteForm";
 import type { ChatQuote } from "@/lib/chat-quote";
 import type { PriceTier } from "@/lib/pricing";
 
@@ -204,7 +205,7 @@ export function ChatWidget() {
                           <span className="min-w-0 flex-1">
                             <span className="line-clamp-1 text-xs font-medium">{p.name}</span>
                             <span className="text-xs font-bold text-brand-700">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</span>
-                            {p.stock <= 0 && <span className="ms-1 text-[10px] text-red-600">{t("product.outOfStock")}</span>}
+                            {p.stock <= 0 && !onRequest(p) && <span className="ms-1 text-[10px] text-red-600">{t("product.outOfStock")}</span>}
                           </span>
                         </Link>
                       ))}
@@ -217,7 +218,11 @@ export function ChatWidget() {
                       ) : (
                         <button type="button" onClick={() => addQuote(i, m.quote!)} className="rounded-lg bg-accent-500 px-3 py-2 text-xs font-bold text-white hover:bg-accent-600">🛒 {t("chat.addAllToCart")}</button>
                       ))}
-                      <a href={m.quote.pdf} target="_blank" rel="noopener" className="rounded-lg bg-brand-700 px-3 py-2 text-center text-xs font-bold text-white hover:bg-brand-800">📄 {t("chat.downloadQuote")}</a>
+                      {m.quote.pdf && <a href={m.quote.pdf} target="_blank" rel="noopener" className="rounded-lg bg-brand-700 px-3 py-2 text-center text-xs font-bold text-white hover:bg-brand-800">📄 {t("chat.downloadQuote")}</a>}
+                      {m.quote.request && (
+                        // Price on request / not in the shop: the request is sent from the chat itself (same as "Request price").
+                        <QuoteForm compact variant="price" startOpen productId={m.quote.request.productId} productName={m.quote.request.name} defaultQuantity={m.quote.request.qty} />
+                      )}
                     </div>
                   )}
                 </div>

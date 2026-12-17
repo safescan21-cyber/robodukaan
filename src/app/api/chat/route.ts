@@ -6,7 +6,7 @@ import { clientIp } from "@/lib/client-ip";
 import { formatINR, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
-import { multiQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
+import { multiQuote, noMatchQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
 import { rankProducts } from "@/lib/product-match";
 
 // Website chat assistant. Answers with a small AI model running on this server
@@ -165,6 +165,8 @@ export async function POST(request: Request) {
     quote = multiQuote(parts.map((p, i) => ({ ...p, products: found[i] })));
   }
   quote ??= quickQuote(lastUser.content, products);
+  // A price question with no product match ("I need a quotation", or a part we don't list): instant answer too.
+  if (!products.length) quote ??= noMatchQuote(lastUser.content);
   // Remember the question (no personal data) so the admin can teach better answers.
   db().rpc("log_chat_question", { p_question: lastUser.content, p_products: products.length, p_knowledge: facts.length, p_mode: quote ? "quote" : aiActive >= CHAT_MAX_AI ? "busy" : "ai" }).then(() => {}, () => {});
 
