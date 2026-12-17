@@ -5,14 +5,16 @@
 # Without priorities, one chat answer or an update build could take most of the CPU and pages got slow
 # (even robots.txt took 3–6 s). Now:
 #   • the website gets 10× the CPU share of background jobs whenever both want it
-#   • the AI chat model may use at most 40% of the server's CPU (0.8 of 2 cores) and has the lowest share
+#   • the AI chat model may use about one core (40% of a bigger server) and has the lowest share; it stays
+#     loaded in memory and answers one request at a time
 #   • website updates (the 10–40 minute build) and the monitor/report jobs have a low share
 # Shares only matter when the CPU is busy – when the server is quiet, everything runs at full speed.
 set -uo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Please run as root."; exit 1; }
 LOG=/var/log/robodukaan-update.log
 cores=$(nproc 2>/dev/null || echo 2)
-chat_quota=$(( cores * 40 ))   # % of one core, e.g. 80% on 2 cores
+chat_quota=$(( cores * 40 ))   # % of one core, e.g. 160% on 4 cores
+[ "$chat_quota" -lt 100 ] && chat_quota=100   # at least one full core (2-core server: one of the two)
 changed=""
 
 put() {   # put <unit> <file> <content>: write a systemd drop-in only if it differs
@@ -41,7 +43,9 @@ CPUQuota=${chat_quota}%
 CPUWeight=10
 IOWeight=10
 Nice=15
-Environment=OLLAMA_KEEP_ALIVE=10m"
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Environment=OLLAMA_KEEP_ALIVE=-1"
 
 [ -z "$changed" ] && exit 0
 systemctl daemon-reload

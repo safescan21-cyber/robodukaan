@@ -11,7 +11,7 @@ const OLLAMA_URL = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
 const MODEL = process.env.CHAT_MODEL || "qwen2.5:1.5b";
 const TIMEOUT_MS = Math.max(5_000, Number(process.env.WELCOME_AI_TIMEOUT_MS) || 45_000);
 // Same settings as the chat (src/app/api/chat/route.ts): different ones would make Ollama reload the model.
-const AI_THREADS = cpus().length <= 2 ? cpus().length : cpus().length - 1;
+const AI_THREADS = Math.max(1, Number(process.env.CHAT_THREADS) || (cpus().length <= 2 ? 1 : cpus().length - 1));
 
 // One note at a time, so a burst of sign-ups can't keep the processor busy.
 let writing = false;

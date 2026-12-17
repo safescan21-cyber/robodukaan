@@ -37,13 +37,15 @@ async function allFacts(): Promise<Fact[]> {
 }
 type FoundProduct = { id?: string; name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number; icon?: string | null };
 
-// The AI model runs on the shop's own server. At most CHAT_MAX_AI answers are written at the same time;
-// anyone above that gets the instant product-search answer, so a burst of chats never slows the shop.
-const CHAT_MAX_AI = Math.max(1, Number(process.env.CHAT_MAX_AI) || 2);
+// The AI model runs on the shop's own server. At most CHAT_MAX_AI answers are written at the same time
+// (default 1, as Ollama runs one request at a time here); anyone above that gets the instant
+// product-search answer, so a burst of chats never slows the shop.
+const CHAT_MAX_AI = Math.max(1, Number(process.env.CHAT_MAX_AI) || 1);
 let aiActive = 0;
-// Small servers (1–2 cores) give the AI every core – nginx serves most pages from its cache, so the website
-// needs little processor time; bigger servers keep one core free for the website.
-const AI_THREADS = cpus().length <= 2 ? cpus().length : cpus().length - 1;
+// The AI is limited to about one core on a 2-core server (deploy/ensure-priority.sh), so it uses one
+// thread there; bigger servers keep one core free for the website. CHAT_THREADS overrides this.
+// Keep in step with src/lib/welcome-note.ts and deploy/daily-report.mjs: other values make Ollama reload.
+const AI_THREADS = Math.max(1, Number(process.env.CHAT_THREADS) || (cpus().length <= 2 ? 1 : cpus().length - 1));
 
 // Simple per-visitor limit so the chat can't be abused.
 const hits = new Map<string, number[]>();

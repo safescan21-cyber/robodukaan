@@ -31,8 +31,8 @@ cat > /etc/systemd/system/ollama.service.d/pcbdukaan.conf <<UNIT
 Environment=OLLAMA_HOST=127.0.0.1:11434
 Environment=OLLAMA_NUM_PARALLEL=1
 Environment=OLLAMA_MAX_LOADED_MODELS=1
-Environment=OLLAMA_KEEP_ALIVE=30m
-CPUQuota=150%
+Environment=OLLAMA_KEEP_ALIVE=-1
+CPUQuota=100%
 MemoryMax=3G
 Nice=10
 UNIT
