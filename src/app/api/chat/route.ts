@@ -18,6 +18,7 @@ const OLLAMA_URL = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
 const MODEL = process.env.CHAT_MODEL || "qwen2.5:1.5b";
 const MAX_MESSAGES = 8;
 const MAX_CHARS = 600;
+const AI_HISTORY = 5; // messages the AI reads (the newest one + the last two exchanges)
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -33,6 +34,9 @@ async function allFacts(): Promise<Fact[]> {
     db().from("site_content").select("value").eq("key", "repair_terms").maybeSingle().then((r) => mergeExtras(r.data?.value ?? null), () => mergeExtras(null)),
   ]);
   const facts = [...customFacts((data as { id: number; question: string; answer: string; keywords: string | null }[] | null) ?? []), ...builtInFacts({ onlinePayment: online, repair: terms })];
+  // The owner changed an answer or a shop setting → forget the kept chat answers (see answers below).
+  const sign = facts.map((f) => f.text).join("|");
+  if (factsCache && sign !== factsCache.facts.map((f) => f.text).join("|")) answers.clear();
   factsCache = { at: Date.now(), facts };
   return facts;
 }
@@ -47,6 +51,44 @@ let aiActive = 0;
 // thread there; bigger servers keep one core free for the website. CHAT_THREADS overrides this.
 // Keep in step with src/lib/welcome-note.ts and deploy/daily-report.mjs: other values make Ollama reload.
 const AI_THREADS = Math.max(1, Number(process.env.CHAT_THREADS) || (cpus().length <= 2 ? 1 : cpus().length - 1));
+
+// Settings for every request to the AI. Keep in step with src/lib/welcome-note.ts and
+// deploy/daily-report.mjs: if they differ, Ollama reloads the model (about a minute).
+const AI_CTX = 3072;
+const aiModelSettings = { model: MODEL, keep_alive: -1 } as const; // -1: stay loaded
+
+// Answers to a first question (the quick buttons and the most common questions) are kept for 20 minutes,
+// so the next visitor who asks the same thing gets the answer at once instead of waiting for the AI.
+const ANSWER_TTL = 20 * 60 * 1000;
+const answers = new Map<string, { at: number; text: string }>();
+const answerKey = (locale: string, text: string) => `${locale}|${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
+function cachedAnswer(key: string) {
+  const hit = answers.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > ANSWER_TTL) { answers.delete(key); return null; }
+  return hit.text;
+}
+function keepAnswer(key: string, text: string) {
+  if (text.length < 20) return;
+  if (answers.size >= 300) answers.delete(answers.keys().next().value!);
+  answers.set(key, { at: Date.now(), text });
+}
+
+// Warm-up: when a visitor opens the chat window, the AI reads the fixed start of the prompt while they
+// type, so their answer starts sooner. Costs almost nothing when it has already read it. At most every 30 s,
+// and never while it is answering someone.
+let lastWarm = 0;
+async function warmUp() {
+  if (aiActive > 0 || Date.now() - lastWarm < 30_000) return;
+  lastWarm = Date.now();
+  const { categories } = await catalog().catch(() => ({ categories: [] as { name: string; slug: string }[] }));
+  await fetch(`${OLLAMA_URL}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...aiModelSettings, stream: false, options: { num_predict: 1, num_ctx: AI_CTX, num_thread: AI_THREADS }, messages: [{ role: "system", content: promptStart(categories) }] }),
+    signal: AbortSignal.timeout(120_000),
+  }).catch(() => {});
+}
 
 // Simple per-visitor limit so the chat can't be abused.
 const hits = new Map<string, number[]>();
@@ -70,6 +112,7 @@ type CatalogRow = {
   sku: string | null; brand: string | null; equivalents?: string | null;
   category: { name: string; icon: string | null } | null;
 };
+let catalogSign = "";
 let catalogCache: { at: number; rows: CatalogRow[]; categories: { name: string; slug: string }[] } | null = null;
 async function catalog() {
   if (catalogCache && Date.now() - catalogCache.at < 120_000) return catalogCache;
@@ -82,6 +125,10 @@ async function catalog() {
   // "equivalents" (other brands' part numbers) came with update 009 – fall back without it.
   const rows = withEq.error ? (await supabase.from("products").select(cols).eq("is_active", true).limit(5000)).data : withEq.data;
   if (!rows) return catalogCache ?? { at: 0, rows: [], categories: [] };
+  // A price, stock or product changed → forget the kept answers, so none shows an old price.
+  const sign = (rows as unknown as CatalogRow[]).map((r) => `${r.id}:${r.price}:${r.stock}`).join(",");
+  if (sign !== catalogSign) answers.clear();
+  catalogSign = sign;
   catalogCache = { at: Date.now(), rows: rows as unknown as CatalogRow[], categories: (cats.data ?? []) as { name: string; slug: string }[] };
   return catalogCache;
 }
@@ -97,10 +144,15 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
   return { products, categories };
 }
 
-function systemPrompt(products: FoundProduct[], categories: { name: string; slug: string }[], facts: Fact[] = []) {
-  const list = products.length
-    ? products.map((p) => `- ${p.name} | ${onRequest(p) ? "PRICE ON REQUEST (customer uses the Request price form on the product page)" : `${formatINR(p.price)}${p.stock > 0 ? "" : " | OUT OF STOCK"}`} | link: /products/${p.slug}${p.short ? ` | ${p.short}` : ""}`).join("\n")
-    : "(no matching products found for this message)";
+// Speed: on this small CPU the AI reads about 30–60 words of prompt per second before it writes
+// anything, so only the top products and short descriptions go into the prompt (the chat window
+// still shows the product cards straight away).
+const PROMPT_PRODUCTS = 4;
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+// The fixed start of the prompt (rules + categories). The AI keeps its reading of the last prompt, so
+// when this part is unchanged it only has to read the short part after it (see warmUp below).
+function promptStart(categories: { name: string; slug: string }[]) {
   return `You are the friendly shopping assistant of ${STORE.name} (pcbdukaan.com), an Indian online store for industrial electronics: control boards, SMPS power supplies, VFD and motor drive boards, PLC and I/O modules, load cells and weighing, industrial sensors, relays and power components, HMIs, communication modules and test tools. ${STORE.name} also repairs faulty industrial PCBs.
 
 Rules:
@@ -120,8 +172,15 @@ Rules:
 CATEGORIES:
 ${categories.map((c) => `- ${c.name}: /category/${c.slug}`).join("\n")}
 
-SHOP FACTS:
-${facts.length ? facts.map((f) => `- ${f.custom ? `OWNER'S ANSWER to "${f.topic}"` : f.topic}: ${f.text}`).join("\n") : "(none needed for this message)"}
+`;
+}
+
+function systemPrompt(products: FoundProduct[], categories: { name: string; slug: string }[], facts: Fact[] = []) {
+  const list = products.length
+    ? products.slice(0, PROMPT_PRODUCTS).map((p) => `- ${p.name} | ${onRequest(p) ? "PRICE ON REQUEST (customer uses the Request price form on the product page)" : `${formatINR(p.price)}${p.stock > 0 ? "" : " | OUT OF STOCK"}`} | link: /products/${p.slug}${p.short ? ` | ${clip(p.short, 100)}` : ""}`).join("\n")
+    : "(no matching products found for this message)";
+  return `${promptStart(categories)}SHOP FACTS:
+${facts.length ? facts.map((f) => `- ${f.custom ? `OWNER'S ANSWER to "${f.topic}"` : f.topic}: ${clip(f.text, 400)}`).join("\n") : "(none needed for this message)"}
 
 PRODUCTS matching the customer's message:
 ${list}`;
@@ -142,6 +201,10 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
+  if (body?.warm === true) {
+    warmUp().catch(() => {});
+    return new Response(null, { status: 204 });
+  }
   const messages: ChatMessage[] = Array.isArray(body?.messages)
     ? body.messages
         .filter((m: ChatMessage) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
@@ -221,6 +284,15 @@ export async function POST(request: Request) {
     return new Response(top.f.text, { headers: { ...headers, "X-Chat-Mode": "faq" } });
   }
 
+  // Same first question asked recently → the same answer, instantly.
+  const firstQuestion = messages.filter((m) => m.role === "user").length === 1;
+  const key = firstQuestion ? answerKey(replyLanguage ?? "en", lastUser.content) : null;
+  const saved = key ? cachedAnswer(key) : null;
+  if (saved) {
+    remember("cache", saved);
+    return new Response(saved, { headers: { ...headers, "X-Chat-Mode": "cache" } });
+  }
+
   if (aiActive >= CHAT_MAX_AI) {
     const reply = fallbackReply(products, categories, facts);
     remember("busy", reply);
@@ -228,6 +300,8 @@ export async function POST(request: Request) {
   }
   remember("ai");
   countUse(facts);
+  // Shown in the chat window at once while the AI writes its fuller answer (replaced by it).
+  const quick = fallbackReply(products, categories, facts);
   aiActive++;
   let released = false;
   const release = () => { if (!released) { released = true; aiActive--; } };
@@ -252,11 +326,12 @@ export async function POST(request: Request) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: MODEL,
+            ...aiModelSettings, // stays loaded: reloading the model takes about a minute and loses its prompt cache
             stream: true,
-            keep_alive: -1, // stay loaded: reloading the model takes about a minute and loses its prompt cache
-            options: { temperature: 0.1, num_predict: 320, num_ctx: 3072, num_thread: AI_THREADS },
-            messages: [{ role: "system", content: systemPrompt(products, categories, facts) + (replyLanguage ? `\n\nThe customer is browsing the site in ${replyLanguage}: reply in ${replyLanguage} unless they write in another language. Keep product names, prices and links exactly as written.` : "") }, ...messages],
+            // num_predict: a 4-sentence answer fits in about 200 words-pieces; shorter limit = it finishes sooner.
+            options: { temperature: 0.1, num_predict: 240, num_ctx: AI_CTX, num_thread: AI_THREADS },
+            // Only the last few messages: every extra word is read by the AI before it starts writing.
+            messages: [{ role: "system", content: systemPrompt(products, categories, facts) + (replyLanguage ? `\n\nThe customer is browsing the site in ${replyLanguage}: reply in ${replyLanguage} unless they write in another language. Keep product names, prices and links exactly as written.` : "") }, ...messages.slice(-AI_HISTORY).map((m) => ({ ...m, content: clip(m.content, 400) }))],
           }),
           signal: abort.signal,
         });
@@ -285,6 +360,7 @@ export async function POST(request: Request) {
       if (done) {
         finish();
         rememberAnswer(written);
+        if (key) keepAnswer(key, written.trim());
         controller.close();
         return;
       }
@@ -311,5 +387,5 @@ export async function POST(request: Request) {
       reader?.cancel().catch(() => {});
     },
   });
-  return new Response(stream, { headers: { ...headers, "X-Chat-Mode": "ai" } });
+  return new Response(stream, { headers: { ...headers, "X-Chat-Mode": "ai", "X-Chat-Quick": encodeURIComponent(quick) } });
 }

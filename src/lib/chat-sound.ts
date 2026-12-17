@@ -5,6 +5,26 @@
 // greeting is still on screen) instead of being lost.
 
 const MUTE_KEY = "pcbd-chat-sound";
+// The greeting chime plays at most once in 12 hours per browser: a visitor who comes back the same day
+// still sees the blink, but isn't chimed at again.
+const CHIME_KEY = "pcbd-chat-chimed";
+const CHIME_GAP = 12 * 60 * 60 * 1000;
+
+function greetChimeDue() {
+  try {
+    return Date.now() - Number(localStorage.getItem(CHIME_KEY) || 0) > CHIME_GAP;
+  } catch {
+    return true;
+  }
+}
+
+function markGreetChime() {
+  try {
+    localStorage.setItem(CHIME_KEY, String(Date.now()));
+  } catch {
+    /* private mode: not remembered */
+  }
+}
 let ctx: AudioContext | null = null;
 
 export function soundEnabled() {
@@ -64,6 +84,7 @@ async function playNow(kind: ChatSound) {
   if (!ac) return;
   if (ac.state === "suspended") await ac.resume().catch(() => {});
   if (ac.state !== "running") return;
+  if (kind === "greet") markGreetChime();
   SOUNDS[kind](ac, ac.currentTime + 0.02);
 }
 
@@ -74,6 +95,7 @@ async function playNow(kind: ChatSound) {
  */
 export function playChatSound(kind: ChatSound, stillWanted: () => boolean = () => true): () => void {
   if (typeof window === "undefined" || !soundEnabled()) return () => {};
+  if (kind === "greet" && !greetChimeDue()) return () => {};
   if (canPlayNow() || kind !== "greet") {
     playNow(kind);
     return () => {};
@@ -85,7 +107,7 @@ export function playChatSound(kind: ChatSound, stillWanted: () => boolean = () =
     // been handled – so tapping the greeting's × closes it silently.
     const ac = audio();
     ac?.resume().catch(() => {});
-    setTimeout(() => { if (stillWanted() && soundEnabled()) playNow(kind); }, 50);
+    setTimeout(() => { if (stillWanted() && soundEnabled() && greetChimeDue()) playNow(kind); }, 250);
   };
   const cleanup = () => events.forEach((e) => window.removeEventListener(e, onFirst, true));
   events.forEach((e) => window.addEventListener(e, onFirst, { capture: true, once: true }));

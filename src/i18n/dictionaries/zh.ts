@@ -100,6 +100,7 @@ const dict: Record<string, string> = {
   "chat.helpfulYes": "有帮助",
   "chat.helpfulNo": "没有帮助",
   "chat.helpfulThanks": "感谢您的反馈！",
+  "chat.writingMore": "正在撰写更完整的回答…",
   "chat.view": "查看",
   "chat.yourMessage": "您的消息",
   "checkout.codText": "订单送达时以现金或 UPI 付款。",
