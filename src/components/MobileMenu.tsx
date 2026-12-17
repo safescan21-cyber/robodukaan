@@ -8,6 +8,7 @@ import { siteSections } from "@/lib/site-sections";
 import { useAuth } from "./AuthProvider";
 import { LogoutButton } from "./LogoutButton";
 import { useI18n } from "@/i18n/client";
+import { STORE } from "@/lib/constants";
 
 export function MobileMenu({ categories, showCnc = true, showCaseStudies = false }: { categories: Category[]; showCnc?: boolean; showCaseStudies?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -43,6 +44,13 @@ export function MobileMenu({ categories, showCnc = true, showCaseStudies = false
                 </>
               )}
             </div>
+            {(STORE.phone || STORE.whatsapp) && (
+              // One tap to call or WhatsApp the shop (number set in lib/constants.ts).
+              <div className="flex gap-2 border-b border-slate-200 p-4 text-sm">
+                {STORE.phone && <a href={`tel:${STORE.phone.replace(/\s/g, "")}`} className="flex-1 rounded-md bg-slate-900 py-2 text-center font-semibold text-white">📞 {t("contact.call")}</a>}
+                {STORE.whatsapp && <a href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-md bg-[#25D366] py-2 text-center font-semibold text-white">WhatsApp</a>}
+              </div>
+            )}
             <p className="px-4 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">{t("footer.categories")}</p>
             <ul className="py-2">
               {categories.map((c) => (
