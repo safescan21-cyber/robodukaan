@@ -6,7 +6,7 @@
 import { STORE } from "./constants";
 import { formatINR2, gstFor, GST_RATE, onRequest, shippingFor, FREE_SHIPPING_FROM } from "./format";
 import { nextTier, unitPrice, validTiers } from "./pricing";
-import { isClearMatch } from "./product-match";
+import { isClearMatch, queryTokens } from "./product-match";
 
 export type QuoteProduct = {
   id?: string; name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number;
@@ -16,10 +16,13 @@ export type QuoteLine = { p: QuoteProduct; qty: number; unit: number; amount: nu
 export type QuoteTotals = { lines: QuoteLine[]; goods: number; delivery: number; gst: number; total: number };
 
 // Sent to the chat window (header X-Chat-Quote) for the "Add all to cart" and "Download PDF" buttons.
+// request: products sold on request (no list price) or not in the shop – the chat shows a short price-request
+// form under the answer, so the customer sends the request right there and gets a request number at once.
 export type ChatQuote = {
-  pdf: string;
-  total: number;
+  pdf?: string;
+  total?: number;
   items: { productId: string; slug: string; name: string; price: number; tiers?: unknown; qty: number; stock: number; imageUrl: string | null; icon: string }[];
+  request?: { productId?: string; name: string; qty: number };
 };
 
 const QUOTE_WORDS = /\b(quote|quotation|qtn|quot|rate|rates|price|prices|pricing|cost|costing|estimate|total|how\s+much|kitna|kitne|kitni|daam|dam|bhav|keemat|kimat)\b/i;
@@ -54,6 +57,18 @@ export function stripQuantity(text: string) {
 
 // Questions about services (repair price, delivery charge, GST invoice …) go to the normal chat answer.
 const NOT_A_PRODUCT = /\b(repair|repairing|service|servicing|shipping|delivery|courier|warranty|return|refund|course|training|class|invoice|emi|installation)\b/i;
+
+// An explicit price / quote question ("quote", "rate", "kitna" …), not about a service.
+export function asksPrice(text: string) {
+  return !NOT_A_PRODUCT.test(text) && QUOTE_WORDS.test(text);
+}
+
+// Chat filler that isn't a product word ("rate batao", "quotation chahiye sir").
+const FILLER = new Set("batao bataiye bata btao dijiye dedo dena chaiye chahie chaahiye plz pls sir bhai ji jaldi share list".split(" "));
+// The product part of a quote request, without quantity, quote words and filler ("" for "I need a quotation").
+export function quoteSubject(text: string) {
+  return queryTokens(stripQuantity(text)).filter((w) => !FILLER.has(w)).join(" ");
+}
 
 // A quote request = a price/quote word, or a quantity written with a unit (pcs, nos, qty …).
 export function wantsQuote(text: string) {
@@ -150,7 +165,8 @@ export function quickQuote(text: string, products: QuoteProduct[]): QuoteAnswer 
   if (onRequest(top)) {
     return {
       products: [top],
-      reply: `${top.name} is sold on request – its price depends on the exact part number and quantity.\n\nOpen [${top.name}](/products/${top.slug}) and use "Request price" with the quantity${qtyAsked ? ` (${pcs(qtyAsked)})` : ""} and part number. We email the price and delivery time, usually within one working day. You can also email ${STORE.email}.`,
+      reply: `🧾 Quotation request – ${top.name}${qtyAsked ? ` · ${pcs(qtyAsked)}` : ""}\n\nThis item has a dealer price that depends on the exact part number and quantity, so it isn't listed. Fill in the short form below and tap "Send price request": you get a request number at once, and we email the price and delivery time, usually within one working day.`,
+      quote: { items: [], request: { productId: top.id, name: top.name, qty } },
     };
   }
 
@@ -208,8 +224,12 @@ export function multiQuote(parts: { qty: number; text: string; products: QuotePr
     quote = chatQuote(t);
   }
   if (onReq.length) {
-    out.push("", "Price on request (use \"Request price\" on the product page):");
+    out.push("", "Price on request – send the form below and we email the price, usually within one working day:");
     onReq.forEach(({ p, qty }) => out.push(`• [${p.name}](/products/${p.slug}) – ${pcs(qty)}`));
+    const request = onReq.length === 1
+      ? { productId: onReq[0].p.id, name: onReq[0].p.name, qty: onReq[0].qty }
+      : { name: onReq.map(({ p, qty }) => `${p.name} (${pcs(qty)})`).join("; ").slice(0, 200), qty: onReq.reduce((n, x) => n + x.qty, 0) };
+    quote = { ...(quote ?? { items: [] }), request };
   }
   if (unclear.length) {
     out.push("", "Not added yet – please tell me the exact model:");
@@ -221,4 +241,35 @@ export function multiQuote(parts: { qty: number; text: string; products: QuotePr
   }
   if (priced.length) out.push(...FOOTER());
   return { products: [...priced, ...onReq].map((x) => x.p), reply: out.join("\n"), quote };
+}
+
+// A quote question with no product we can match: answer at once instead of waiting for the AI model.
+// No product named ("I need a quotation") → ask for product and quantity. A product we don't list → price-request form.
+export function noMatchQuote(text: string): QuoteAnswer | null {
+  if (!asksPrice(text)) return null;
+  const subject = quoteSubject(text);
+  if (!subject) {
+    return {
+      products: [],
+      reply: [
+        "🧾 Sure – which product, and how many?",
+        "",
+        "Type the product and quantity, for example:",
+        "• Quote 10 pcs SMPS 24V 5A",
+        "• 5 nos SMC solenoid valve",
+        "• 10 SMPS 24V 5A and 5 relay 24V",
+        "",
+        "You get the price, GST and total straight away, with a PDF quotation. For a long list, use [Request a formal quotation](/bulk-quote).",
+      ].join("\n"),
+    };
+  }
+  const qty = quoteQuantity(text) ?? 1;
+  // Keep part numbers whole ("xyz-9981"): only a quantity written with its unit ("5 pcs", "qty 5") is taken out.
+  const name = text.replace(QTY_PATTERNS[0], " ").replace(QTY_PATTERNS[1], " ").replace(new RegExp(QUOTE_WORDS.source, "gi"), " ")
+    .replace(/\b(for|of|send|give|me|please|pls|plz|the|a|an|ka|ki|ke|need|want|i|batao|chahiye|sir)\b/gi, " ").replace(/[?!]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || subject;
+  return {
+    products: [],
+    reply: `🧾 I couldn't find "${name}" in our shop list. We can usually source it: send the short form below and you get a request number at once. We email the price and delivery time, usually within one working day.`,
+    quote: { items: [], request: { name, qty } },
+  };
 }
