@@ -11,7 +11,8 @@ import { QuoteForm } from "./QuoteForm";
 import type { ChatQuote } from "@/lib/chat-quote";
 import type { PriceTier } from "@/lib/pricing";
 
-type Msg = { role: "user" | "assistant"; content: string; products?: ChatProduct[]; quote?: ChatQuote; added?: boolean };
+// turn: this reply's key, so the customer's 👍/👎 reaches the owner in Admin → AI assistant.
+type Msg = { role: "user" | "assistant"; content: string; products?: ChatProduct[]; quote?: ChatQuote; added?: boolean; turn?: string; rated?: boolean };
 type ChatProduct = { name: string; slug: string; price: number; image: string | null; stock: number };
 
 // chat.q8 ("Get an instant quotation") fills the box instead of sending, so the customer adds the product.
@@ -65,6 +66,12 @@ export function ChatWidget() {
     playChatSound("reply");
   }
   const teaserRef = useRef(false);
+
+  // The customer's 👍 / 👎 on a reply: shown to the owner, who can then approve or correct the answer.
+  function rate(index: number, turn: string, helpful: boolean) {
+    setMessages((cur) => cur.map((m, i) => (i === index ? { ...m, rated: helpful } : m)));
+    fetch("/api/chat/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turn, helpful }) }).catch(() => {});
+  }
 
   useEffect(() => {
     // Not shown inside the admin panel.
@@ -151,7 +158,8 @@ export function ChatWidget() {
         const snapshot = text;
         setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: snapshot, products: res.ok ? products : [] }]);
       }
-      setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: text || t("chat.noAnswer"), products: res.ok ? products : [], quote: res.ok ? quote : undefined }]);
+      const turn = (res.ok && text && res.headers.get("X-Chat-Turn")) || undefined;
+      setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: text || t("chat.noAnswer"), products: res.ok ? products : [], quote: res.ok ? quote : undefined, turn }]);
       if (text) playChatSound("reply");
     } catch {
       setMessages((cur) => [...cur.slice(0, -1), { role: "assistant", content: t("chat.unavailable") }]);
@@ -222,6 +230,19 @@ export function ChatWidget() {
                       {m.quote.request && (
                         // Price on request / not in the shop: the request is sent from the chat itself (same as "Request price").
                         <QuoteForm compact variant="price" startOpen productId={m.quote.request.productId} productName={m.quote.request.name} defaultQuantity={m.quote.request.qty} />
+                      )}
+                    </div>
+                  )}
+                  {m.turn && (
+                    <div className="mt-2 flex items-center gap-1 border-t border-slate-100 pt-1.5 text-[11px] text-slate-500">
+                      {m.rated === undefined ? (
+                        <>
+                          <span className="me-1">{t("chat.helpful")}</span>
+                          <button type="button" onClick={() => rate(i, m.turn!, true)} className="rounded px-1.5 py-0.5 text-sm leading-none hover:bg-emerald-50" aria-label={t("chat.helpfulYes")} title={t("chat.helpfulYes")}>👍</button>
+                          <button type="button" onClick={() => rate(i, m.turn!, false)} className="rounded px-1.5 py-0.5 text-sm leading-none hover:bg-red-50" aria-label={t("chat.helpfulNo")} title={t("chat.helpfulNo")}>👎</button>
+                        </>
+                      ) : (
+                        <span role="status">{m.rated ? "👍" : "👎"} {t("chat.helpfulThanks")}</span>
                       )}
                     </div>
                   )}
