@@ -34,9 +34,9 @@ export const CATEGORY_ICONS = ["pcb", "power", "scale", "chip", "sensor", "motor
 export const STORE = {
   name: "PCBDukaan",
   // Leave empty to hide the phone number everywhere on the site (e.g. "+91 97739 10846").
-  phone: "",
+  phone: "+91 87007 92607",
   // WhatsApp number with country code, digits only (e.g. "919773910846"). Empty hides all WhatsApp buttons.
-  whatsapp: "",
+  whatsapp: "918700792607",
   email: "sonugiri@pcbdukaan.in",
 };
 

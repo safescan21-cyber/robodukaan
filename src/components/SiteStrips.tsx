@@ -1,6 +1,7 @@
 import Link from "@/i18n/client";
 import { STORE } from "@/lib/constants";
 import { BrandBadges } from "./BrandBadges";
+import { PhoneIcon, WhatsAppIcon } from "./ContactNumber";
 
 const BRANDS = ["Siemens", "ABB", "Delta", "Mitsubishi", "Allen-Bradley", "Schneider", "Omron", "Fanuc", "Yaskawa", "Danfoss", "LS Electric", "INVT", "Fuji", "Hitachi", "Toshiba", "Lenze", "Vacon", "Panasonic", "Weintek", "Mean Well"];
 const INDUSTRIES = ["Pharma", "Food processing", "Textile", "Plastic & injection moulding", "Packaging", "Automotive", "Steel & foundry", "Cement", "Printing", "Water treatment", "Machine builders", "Panel builders"];
@@ -18,8 +19,8 @@ export function SiteStrips() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/pcb-repair#repair-form" className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800">Get a free repair quote</Link>
-            {STORE.whatsapp ? <a href={`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent("Hi, I need help with a faulty board / machine.")}`} target="_blank" rel="noopener" className="rounded-lg bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white hover:brightness-95">WhatsApp</a> : null}
-            {tel ? <a href={`tel:${tel}`} className="rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-accent-700 hover:bg-orange-50">Call {STORE.phone}</a> : null}
+            {STORE.whatsapp ? <a href={`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent("Hi, I need help with a faulty board / machine.")}`} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white hover:brightness-95"><WhatsAppIcon className="h-5 w-5" /><span dir="ltr">{STORE.phone || `+${STORE.whatsapp}`}</span></a> : null}
+            {tel ? <a href={`tel:${tel}`} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-accent-700 hover:bg-orange-50"><PhoneIcon className="h-4 w-4" />Call</a> : null}
             <Link href="/fault-codes" className="rounded-lg px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/60 hover:bg-white/10">Look up an error code</Link>
           </div>
         </div>
