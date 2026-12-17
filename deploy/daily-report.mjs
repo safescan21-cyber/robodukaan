@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tls from "node:tls";
+import { cpus } from "node:os";
 
 const APP_DIR = process.env.APP_DIR || join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
@@ -26,6 +27,9 @@ const SETTINGS_DIR = process.env.SETTINGS_DIR || "/var/lib/robodukaan-settings";
 const readJson = (f) => { try { return JSON.parse(readFileSync(join(SETTINGS_DIR, f), "utf8")); } catch { return {}; } };
 const REPORT = readJson("report.json");
 const MODEL = process.env.CHAT_MODEL || "qwen2.5:1.5b";
+// Same model settings as the website chat (src/app/api/chat/route.ts): other values make Ollama reload the
+// model, and the chat's next visitor would wait for it to load again.
+const AI_THREADS = Math.max(1, Number(process.env.CHAT_THREADS) || (cpus().length <= 2 ? 1 : cpus().length - 1));
 
 // Settings from the app's .env.local (Supabase address and public key).
 for (const file of [".env.local", ".env.production", ".env"]) {
@@ -146,8 +150,8 @@ async function aiSummary(facts) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: MODEL, stream: false, keep_alive: "5m",
-        options: { temperature: 0.2, num_predict: 260 },
+        model: MODEL, stream: false, keep_alive: -1, // stay loaded for the website chat
+        options: { temperature: 0.2, num_predict: 260, num_ctx: 3072, num_thread: AI_THREADS },
         messages: [
           { role: "system", content: "You write the summary at the top of a daily business report for PCBDukaan, an Indian online shop for industrial PCBs and PCB repair. Use ONLY the facts given; never invent numbers. Write 3 to 5 short bullet points in plain English starting with '- ': what changed, what needs attention today, one practical suggestion. No greeting, no headings." },
           { role: "user", content: facts },
