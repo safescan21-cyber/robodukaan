@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { InfoPage } from "@/components/InfoPage";
 import { AuthorCard } from "@/components/ExpertBox";
 import { getT, alternatesFor } from "@/i18n/server";
+import { pageSeoMeta } from "@/lib/page-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getT();
-  return { title: t("nav.about"), description: t("meta.about"), alternates: await alternatesFor("/about") };
+  const { t, locale } = await getT();
+  return { title: t("nav.about"), description: t("meta.about"), ...pageSeoMeta("/about", locale), alternates: await alternatesFor("/about") };
 }
 
 export default async function AboutPage() {

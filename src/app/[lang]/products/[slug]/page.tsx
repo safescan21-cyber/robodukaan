@@ -28,11 +28,13 @@ import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getT, alternatesFor } from "@/i18n/server";
 import { Stars } from "@/components/Stars";
+import { pageSeo, pageSeoMeta } from "@/lib/page-seo";
+import { PRODUCT_GUIDES } from "@/lib/product-guides";
 
 export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]">) {
   const { slug } = await props.params;
   const product = await getProduct(slug);
-  const { t } = await getT();
+  const { t, locale } = await getT();
   if (!product) return { title: t("product.notFound") };
   const image = productImage(product);
   const base = (product.short_description ?? product.description ?? "").trim();
@@ -44,6 +46,8 @@ export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]
   return {
     title: product.name,
     description,
+    // Key products: title and description from the SEO guide (English pages).
+    ...pageSeoMeta(`/products/${product.slug}`, locale),
     alternates: await alternatesFor(`/products/${product.slug}`),
     openGraph: { type: "website", title: product.name, description, url: `/products/${product.slug}`, images: image ? [image] : [{ url: "/og.png", width: 1200, height: 630 }] },
   };
@@ -67,8 +71,10 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
   const related = relatedAll.filter((r) => !alsoBought.some((a) => a.id === r.id));
   const off = discountPercent(product.price, product.mrp);
   const tiers = validTiers(product.price_tiers, product.price);
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const specs = Object.entries(product.specs ?? {});
+  const h1 = pageSeo(`/products/${product.slug}`, locale)?.h1 ?? product.name;
+  const guide = PRODUCT_GUIDES[product.slug] ?? [];
   const images = [...product.images, ...(product.image_url && !product.images.includes(product.image_url) ? [product.image_url] : [])];
   const icon = product.category?.icon ?? "chip";
   // No photo uploaded yet → a credited "typical photo" (never put in the Google JSON-LD below).
@@ -244,7 +250,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
 
         <div>
           {product.is_new_arrival && <span className="mb-1 inline-block rounded bg-emerald-600 px-2 py-0.5 text-[11px] font-bold uppercase text-white">{t("product.newBadge")}</span>}
-          <h1 className="text-2xl font-bold leading-snug text-slate-900">{product.name}</h1>
+          <h1 className="text-2xl font-bold leading-snug text-slate-900">{h1}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
             {product.rating_count > 0 && <Stars value={product.rating_avg} count={product.rating_count} />}
             <span>{t("product.sku")}: <span className="text-slate-700">{product.sku}</span></span>
@@ -365,6 +371,23 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
       <div className="mt-8">
         <Tabs tabs={tabs} />
       </div>
+
+      {guide.length > 0 && (
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {guide.map((g) => (
+            <section key={g.h2} className="rounded-md bg-white p-5 text-sm ring-1 ring-slate-200">
+              <h2 className="text-lg font-bold text-slate-900">{g.h2}</h2>
+              {g.text && <p className="mt-2 leading-relaxed text-slate-700">{g.text}</p>}
+              {g.points?.length ? <ul className="mt-2 list-disc space-y-1 ps-5 text-slate-700">{g.points.map((x) => <li key={x}>{x}</li>)}</ul> : null}
+              {g.links?.length ? (
+                <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                  {g.links.map((l) => <Link key={l.href} href={l.href} className="font-semibold text-brand-700 hover:underline">{l.label} <span className="inline-block rtl:-scale-x-100">→</span></Link>)}
+                </p>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      )}
 
       {alsoBought.length > 0 && (
         <section className="mt-10">

@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { lang } from "next/root-params";
 import { getT } from "@/i18n/server";
 import { JsonLd } from "@/components/JsonLd";
+import { pageSeoMeta } from "@/lib/page-seo";
 import { CategoryLinks, Faq, RepairCta } from "@/components/LocationBlocks";
 import { INDUSTRY_LABEL, STATES, areasIn, getState, listText, needsFor, stateIndustries } from "@/lib/locations";
 
@@ -26,6 +27,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/locations/[stat
   return {
     title: `PCB repair & electronics in ${s.name}`.length <= 52 ? `PCB repair & electronics in ${s.name}` : `PCB repair in ${s.name}`,
     description: `PCB repair and SMPS, VFD, PLC, load cell and sensor supply for factories in ${s.name}${n ? ` — ${n} industrial areas` : ""}. Free repair quotes.`,
+    ...pageSeoMeta(`/locations/${s.slug}`, "en", true),
     alternates: { canonical: `/locations/${s.slug}` },
   };
 }

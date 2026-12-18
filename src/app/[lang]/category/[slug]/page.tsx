@@ -10,16 +10,18 @@ import Link from "@/i18n/client";
 import { CATEGORY_GUIDES, REPAIR_SERVICES } from "@/lib/seo-content";
 import { JsonLd } from "@/components/JsonLd";
 import { ExpertBox } from "@/components/ExpertBox";
+import { pageSeoMeta } from "@/lib/page-seo";
 
 export async function generateMetadata(props: PageProps<"/[lang]/category/[slug]">) {
   const { slug } = await props.params;
   const category = await getCategory(slug);
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const g = category ? CATEGORY_GUIDES[category.slug] : undefined;
   return category
     ? {
         title: g?.title ?? t("meta.categoryTitle", { name: category.name }),
         description: g?.description ?? [category.description, t("meta.categoryTail")].filter(Boolean).join(" "),
+        ...pageSeoMeta(`/category/${category.slug}`, locale),
         alternates: await alternatesFor(`/category/${category.slug}`),
       }
     : { title: t("category.notFound") };
