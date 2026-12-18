@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { lang } from "next/root-params";
 import { getT } from "@/i18n/server";
 import { JsonLd } from "@/components/JsonLd";
+import { pageSeoMeta } from "@/lib/page-seo";
 import { CategoryLinks, Faq, RepairCta } from "@/components/LocationBlocks";
 import { AREAS, FEATURED_AREAS, INDUSTRY_LABEL, areasIn, getArea, getState, isFeaturedArea, listText, needsFor } from "@/lib/locations";
 
@@ -25,6 +26,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/locations/[stat
   return {
     title: [`PCB repair & electronics in ${x.name}, ${x.city}`, `PCB repair in ${x.name}, ${x.city}`, `PCB repair in ${x.name}`].find((v) => v.length <= 52) ?? `PCB repair in ${x.name}`,
     description: clip(`Industrial PCB repair and supply for ${listText(x.industries.map((i) => INDUSTRY_LABEL[i]))} units in ${x.name}, ${x.city} (${s.name}). SMPS, drive boards, PLC modules, sensors. Free repair quote.`),
+    ...pageSeoMeta(`/locations/${s.slug}/${x.slug}`, "en", true),
     alternates: { canonical: `/locations/${s.slug}/${x.slug}` },
     // Only the biggest clusters are shown to search engines; the rest stay for visitors (see FEATURED_AREAS).
     ...(isFeaturedArea(s.slug, x.slug) ? {} : { robots: { index: false, follow: true } }),

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { lang } from "next/root-params";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { businessRef } from "@/lib/business-schema";
 import { ExpertBox } from "@/components/ExpertBox";
 import { getT } from "@/i18n/server";
 import { REPAIR_SERVICES, getRepairService } from "@/lib/seo-content";
@@ -18,6 +19,7 @@ import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
 import { TrustStrip } from "@/components/TrustStrip";
 import { RepairEstimator } from "@/components/RepairEstimator";
 import { getCaseStudies } from "@/lib/data";
+import { pageSeoMeta } from "@/lib/page-seo";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -31,7 +33,8 @@ export async function generateMetadata(props: PageProps<"/[lang]/pcb-repair/[ser
   const { service } = await props.params;
   const s = getRepairService(service);
   if (!s) return { title: "Not found" };
-  return { title: s.title, description: s.description, alternates: { canonical: `/pcb-repair/${s.slug}` } };
+  // Content is English in every language; the canonical is the English address.
+  return { title: s.title, description: s.description, ...pageSeoMeta(`/pcb-repair/${s.slug}`, "en", true), alternates: { canonical: `/pcb-repair/${s.slug}` } };
 }
 
 export default function RepairServicePage(props: PageProps<"/[lang]/pcb-repair/[service]">) {
@@ -61,7 +64,7 @@ async function Service({ params }: Pick<PageProps<"/[lang]/pcb-repair/[service]"
         serviceType: s.name,
         description: s.description,
         url: `${SITE}/pcb-repair/${s.slug}`,
-        provider: { "@type": "Organization", name: "PCBDukaan", url: SITE },
+        provider: businessRef,
         areaServed: { "@type": "Country", name: "India" },
         ...(s.prices?.length ? {
           offers: {

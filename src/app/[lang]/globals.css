@@ -33,11 +33,6 @@
   body { background: #fff !important; }
 }
 
-/* Scrolling brand strip (pauses on hover, stops for people who prefer less motion). */
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee { animation: marquee 40s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
 /* Blinking WhatsApp logo (next to the shop number and on the floating button). */
 @keyframes wa-blink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.15); } }
 .wa-blink { animation: wa-blink 1.4s ease-in-out infinite; }

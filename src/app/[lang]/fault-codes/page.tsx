@@ -8,10 +8,13 @@ import { FaultSearch } from "@/components/FaultSearch";
 import { FaultBrowser } from "@/components/FaultBrowser";
 import { STORE } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { pageSeoMeta } from "@/lib/page-seo";
 
 export const metadata: Metadata = {
   title: "VFD, servo & PLC error codes – meaning & fix",
   description: "What VFD, servo and PLC error codes mean – oc, ov, Lv, GF, AL-014, F30001, SF/BF LED, 6105 – with causes and fixes for Delta, Siemens, Mitsubishi, Yaskawa, ABB and more.",
+  // Content is English in every language; the canonical is the English address.
+  ...pageSeoMeta("/fault-codes", "en", true),
   alternates: { canonical: "/fault-codes" },
 };
 

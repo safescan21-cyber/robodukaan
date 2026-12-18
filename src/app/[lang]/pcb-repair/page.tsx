@@ -9,15 +9,49 @@ import { getT, alternatesFor } from "@/i18n/server";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
 import { TrustStrip } from "@/components/TrustStrip";
 import { RepairEstimator } from "@/components/RepairEstimator";
+import { pageSeoMeta } from "@/lib/page-seo";
+import { JsonLd } from "@/components/JsonLd";
+import { businessRef, localBusinessSchema } from "@/lib/business-schema";
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getT();
+  const { t, locale } = await getT();
   return {
     title: t("nav.pcbRepairService"),
     description: t("repairPage.metaDescription"),
+    ...pageSeoMeta("/pcb-repair", locale),
     alternates: await alternatesFor("/pcb-repair"),
   };
 }
+
+// Service + LocalBusiness structured data (SEO guide, section 4). Prices are the same "from" ranges
+// the page shows in Repair prices; no rating is sent.
+const REPAIR_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: "Industrial PCB repair",
+  serviceType: "Component-level industrial PCB repair",
+  url: `${SITE}/pcb-repair`,
+  provider: businessRef,
+  areaServed: { "@type": "Country", name: "India" },
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "PCB repair services",
+    itemListElement: REPAIR_SERVICES.map((r) => ({
+      "@type": "Offer",
+      itemOffered: { "@type": "Service", name: r.name, url: `${SITE}/pcb-repair/${r.slug}` },
+      ...(r.prices?.length ? {
+        priceSpecification: {
+          "@type": "PriceSpecification",
+          priceCurrency: "INR",
+          minPrice: Math.min(...r.prices.map((p) => p.from)),
+          ...(r.prices.every((p) => p.to) ? { maxPrice: Math.max(...r.prices.map((p) => p.to!)) } : {}),
+        },
+      } : {}),
+    })),
+  },
+};
 
 const ESTIMATOR_SERVICES = REPAIR_SERVICES.map((r) => ({ slug: r.slug, name: r.name, prices: r.prices ?? [] }));
 
@@ -32,6 +66,7 @@ export default async function PcbRepairPage() {
   const [{ t }, showCaseStudies] = await Promise.all([getT(), hasCaseStudies()]);
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
+      <JsonLd data={[localBusinessSchema(), REPAIR_SCHEMA]} />
       <Breadcrumbs items={[{ label: t("nav.pcbRepair") }]} />
       <section className="overflow-hidden rounded-md bg-gradient-to-r from-slate-900 via-brand-900 to-brand-700 p-6 text-white sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-accent-400">{t("nav.pcbRepairService")}</p>

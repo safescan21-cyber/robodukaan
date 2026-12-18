@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { lang } from "next/root-params";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { businessRef } from "@/lib/business-schema";
 import { ExpertBox } from "@/components/ExpertBox";
 import { getT } from "@/i18n/server";
 import { getRepairService } from "@/lib/seo-content";
@@ -65,7 +66,7 @@ async function BrandRepair({ params }: Pick<PageProps<"/[lang]/pcb-repair/[servi
         {
           "@context": "https://schema.org", "@type": "Service", name: `${b.brand} ${b.noun} repair`, serviceType: s.name, url,
           description: `${b.brand} ${b.noun} repair – ${b.series}`,
-          provider: { "@type": "Organization", name: "PCBDukaan", url: SITE }, areaServed: { "@type": "Country", name: "India" },
+          provider: businessRef, areaServed: { "@type": "Country", name: "India" },
         },
         {
           "@context": "https://schema.org", "@type": "BreadcrumbList",

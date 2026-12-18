@@ -6,7 +6,7 @@ import { PhoneIcon, WhatsAppIcon } from "./ContactNumber";
 const BRANDS = ["Siemens", "ABB", "Delta", "Mitsubishi", "Allen-Bradley", "Schneider", "Omron", "Fanuc", "Yaskawa", "Danfoss", "LS Electric", "INVT", "Fuji", "Hitachi", "Toshiba", "Lenze", "Vacon", "Panasonic", "Weintek", "Mean Well"];
 const INDUSTRIES = ["Pharma", "Food processing", "Textile", "Plastic & injection moulding", "Packaging", "Automotive", "Steel & foundry", "Cement", "Printing", "Water treatment", "Machine builders", "Panel builders"];
 
-// Orange "machine stopped?" call-to-action + scrolling brand strip, shown above the footer on public pages.
+// Orange "machine stopped?" call-to-action + brand strip, shown above the footer on public pages.
 export function SiteStrips() {
   const tel = STORE.phone.replace(/[^\d+]/g, "");
   return (
@@ -25,14 +25,10 @@ export function SiteStrips() {
           </div>
         </div>
       </section>
-      <section className="overflow-hidden bg-slate-950 py-5" aria-label="Brands we repair">
+      <section className="bg-slate-950 py-5" aria-label="Brands we repair">
         <p className="mx-auto max-w-7xl px-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Multi-brand repair · {BRANDS.length}+ manufacturers</p>
-        <div className="relative mt-3">
-          <div className="marquee flex w-max gap-2 px-4">
-            <BrandBadges brands={BRANDS} />
-            <BrandBadges brands={BRANDS} className="" />
-          </div>
-        </div>
+        {/* One list, shown once: the scrolling strip printed every brand twice in the page (SEO guide, duplicate content). */}
+        <BrandBadges brands={BRANDS} className="mx-auto mt-3 max-w-7xl px-4" />
       </section>
       <section className="bg-slate-900 py-5">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 text-sm">

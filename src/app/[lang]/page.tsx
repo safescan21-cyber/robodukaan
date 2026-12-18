@@ -19,16 +19,19 @@ import { REPAIR_BRANDS } from "@/lib/repair-brands";
 import { REPAIR_TERMS } from "@/lib/constants";
 import type { Metadata } from "next";
 import { alternatesFor, getT } from "@/i18n/server";
+import { JsonLd } from "@/components/JsonLd";
+import { localBusinessSchema } from "@/lib/business-schema";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { alternates: await alternatesFor("/") };
 }
 
 export default async function HomePage() {
-  const { t } = await getT();
+  const { t, locale } = await getT();
   return (
     <div className="mx-auto max-w-7xl space-y-10 px-4 py-5">
-      <h1 className="sr-only">{t("meta.title")}</h1>
+      <JsonLd data={localBusinessSchema()} />
+      <h1 className="sr-only">{locale === "en" ? t("home.h1") : t("meta.title")}</h1>
       <Suspense fallback={<div className="h-56 animate-pulse rounded-md bg-slate-200 sm:h-72 lg:h-[340px]" />}>
         <Hero />
       </Suspense>
