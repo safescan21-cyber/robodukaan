@@ -7,9 +7,9 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { ExpertBox } from "@/components/ExpertBox";
 import { RepairCta } from "@/components/LocationBlocks";
+import { FaultCta } from "@/components/FaultCta";
 import { getT } from "@/i18n/server";
 import { DRIVE_BRANDS, codeSlug, getFaultCode, kindLabel } from "@/lib/fault-codes";
-import { repairBrandForFaultBrand } from "@/lib/repair-brands";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -139,14 +139,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
         </section>
       </div>
 
-      {c.board ? (
-        <p className="mt-4 rounded-xl bg-brand-50 px-5 py-4 text-brand-900 ring-1 ring-brand-100">
-          🔧 If {c.code} comes back after these checks, the fault is usually on the drive&apos;s power or control board. {t("fault.repairCta")}{" "}
-          <Link href="/pcb-repair" className="font-semibold underline">{t("loc.getQuote")}</Link>
-          {(() => { const rb = repairBrandForFaultBrand(b.slug); return rb ? <> · <Link href={`/pcb-repair/${rb.service}/${rb.slug}`} className="underline">{rb.brand} {rb.noun} repair</Link></> : null; })()}
-        </p>
-      ) : null}
-      {c.board ? <p className="mt-3 text-sm">🧩 Repairing it yourself? <Link href="/category/semiconductors" className="font-semibold text-brand-700 hover:underline">IGBTs, MOSFETs, diodes &amp; driver ICs</Link></p> : null}
+      <FaultCta brand={b} code={c} />
       <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">⚠️ {t("fault.note")}</p>
 
       <ExpertBox path={`/fault-codes/${b.slug}/${codeSlug(c)}`} className="mt-6" />

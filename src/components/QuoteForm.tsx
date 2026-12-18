@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { useAuth } from "./AuthProvider";
@@ -39,6 +40,7 @@ export function QuoteForm({ productId, productName, startOpen = false, variant =
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || t("common.error"));
       setDone(json.quote_number);
+      track(price ? "request_price_submit" : "quote_request_submit", { product_name: body.product_name, quantity: Number(body.quantity) || 1 });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.error"));
     }

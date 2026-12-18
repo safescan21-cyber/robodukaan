@@ -289,3 +289,14 @@ export const INDUSTRIES: Industry[] = [
 export function getIndustry(slug: string) {
   return INDUSTRIES.find((i) => i.slug === slug);
 }
+
+// Location pages (lib/locations.ts) name each area's industries; this links them to the industry pages.
+const FROM_LOCATION: Record<string, string> = {
+  pharma: "pharma", food: "food-beverage", textiles: "textile", plastics: "plastics", packaging: "packaging-printing",
+  automotive: "automotive", steel: "cement-steel", foundry: "cement-steel", "machine-tools": "automotive",
+  engineering: "automotive", chemicals: "utilities", power: "utilities", ceramics: "cement-steel",
+};
+export function industryForLocation(industry: string): Industry | undefined {
+  const slug = FROM_LOCATION[industry];
+  return slug ? getIndustry(slug) : undefined;
+}

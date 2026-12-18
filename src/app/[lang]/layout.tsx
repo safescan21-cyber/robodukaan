@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { VisitTracker } from "@/components/VisitTracker";
+import { ClickTracker } from "@/components/ClickTracker";
 import { CartProvider } from "@/components/CartProvider";
 import { WishlistProvider } from "@/components/WishlistProvider";
 import { CompareProvider } from "@/components/CompareProvider";
@@ -107,7 +108,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
                 <main className="flex-1">{children}</main>
                 <div className="mt-16 print:hidden"><Suspense fallback={null}><HideOn><SiteStrips /></HideOn></Suspense></div>
                 <div className="print:hidden"><Footer /><ChatLoader /></div>
-                <Suspense fallback={null}><VisitTracker /></Suspense>
+                <Suspense fallback={null}><VisitTracker /><ClickTracker /></Suspense>
                </CompareProvider>
               </WishlistProvider>
             </CartProvider>

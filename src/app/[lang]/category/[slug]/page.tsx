@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getCategory } from "@/lib/data";
+import { getCategory, getShopCategories } from "@/lib/data";
+import { INDUSTRIES } from "@/lib/industries";
 import { ShopView, parseShopQuery } from "@/components/ShopView";
 import { ProductGridSkeleton } from "@/components/ProductCard";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -72,13 +73,32 @@ async function CategoryContent({ params, searchParams }: Pick<PageProps<"/[lang]
   );
 }
 
+// Categories that are bought together (SEO guide §8 "cross-category product links").
+const RELATED: Record<string, string[]> = {
+  "smps-power-supplies": ["semiconductors", "test-repair-tools", "relays-power-components", "industrial-control-boards"],
+  "vfd-motor-drives": ["semiconductors", "industrial-control-boards", "smps-power-supplies", "test-repair-tools"],
+  "plc-io-modules": ["displays-hmi", "industrial-sensors", "communication-modules", "smps-power-supplies"],
+  "displays-hmi": ["plc-io-modules", "communication-modules", "industrial-sensors"],
+  "industrial-sensors": ["plc-io-modules", "relays-power-components", "iot-sensors", "load-cells-weighing"],
+  "load-cells-weighing": ["industrial-sensors", "communication-modules", "plc-io-modules"],
+  "relays-power-components": ["industrial-control-boards", "plc-io-modules", "smps-power-supplies", "semiconductors"],
+  "industrial-control-boards": ["relays-power-components", "smps-power-supplies", "plc-io-modules", "semiconductors"],
+  "communication-modules": ["plc-io-modules", "displays-hmi", "iot-sensors"],
+  "test-repair-tools": ["semiconductors", "smps-power-supplies", "vfd-motor-drives"],
+  "semiconductors": ["vfd-motor-drives", "smps-power-supplies", "test-repair-tools"],
+  "iot-sensors": ["industrial-sensors", "communication-modules", "plc-io-modules"],
+  "pneumatics": ["industrial-sensors", "plc-io-modules", "relays-power-components"],
+};
+
 // Buying guide + common questions under the products (English): helps buyers choose and gives
 // search engines real content for the category, plus a link to the matching repair service.
 async function CategoryGuide({ slug, name }: { slug: string; name: string }) {
   const guide = CATEGORY_GUIDES[slug];
   if (!guide) return null;
-  const { t } = await getT();
+  const [{ t }, shop] = await Promise.all([getT(), getShopCategories()]);
   const repair = REPAIR_SERVICES.find((r) => r.category === slug);
+  const related = (RELATED[slug] ?? []).map((r) => shop.find((c) => c.slug === r)).filter((c): c is NonNullable<typeof c> => !!c);
+  const industries = INDUSTRIES.filter((i) => i.categories.includes(slug));
   return (
     <>
     <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: guide.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
@@ -117,6 +137,26 @@ async function CategoryGuide({ slug, name }: { slug: string; name: string }) {
         </dl>
       </div>
     </section>
+    {(related.length > 0 || industries.length > 0) && (
+      <section className="mt-6 grid gap-6 rounded-md bg-white p-6 ring-1 ring-slate-200 sm:grid-cols-2">
+        {related.length > 0 && (
+          <div>
+            <h2 className="text-lg font-bold">Related categories</h2>
+            <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+              {related.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} className="inline-block rounded-full bg-slate-50 px-3 py-1 font-semibold text-brand-700 ring-1 ring-slate-200 hover:ring-brand-600">{c.name}</Link></li>)}
+            </ul>
+          </div>
+        )}
+        {industries.length > 0 && (
+          <div>
+            <h2 className="text-lg font-bold">Industries that use {lowerWords(name)}</h2>
+            <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+              {industries.map((i) => <li key={i.slug}><Link href={`/industries/${i.slug}`} className="inline-block rounded-full bg-slate-50 px-3 py-1 ring-1 ring-slate-200 hover:ring-brand-600">{i.icon} {i.name}</Link></li>)}
+            </ul>
+          </div>
+        )}
+      </section>
+    )}
     <ExpertBox path={`/category/${slug}`} className="mt-6" />
     </>
   );

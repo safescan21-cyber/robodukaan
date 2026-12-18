@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { CartItem } from "@/lib/types";
 import { unitPrice } from "@/lib/pricing";
@@ -57,6 +58,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, ready]);
 
   const add = useCallback<CartContextValue["add"]>((item, quantity = 1) => {
+    track("add_to_cart", { ecommerce: { currency: "INR", value: Math.round(item.price * quantity * 100) / 100, items: [{ item_id: item.slug || item.productId, item_name: item.name, price: item.price, quantity }] } });
     setItems((current) => {
       const existing = current.find((i) => i.productId === item.productId);
       if (existing) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import Link from "@/i18n/client";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
@@ -93,6 +94,7 @@ export function RepairForm() {
         setDoneBoard(BOARD_TYPES.indexOf(String(f.get("board_type"))));
         setDoneAsGuest(true);
         setDone(json.request_number);
+        track("repair_form_submit", { guest: true, board_type: String(f.get("board_type") ?? "") });
         setBusy(false);
         setProgress(null);
         return;
@@ -120,6 +122,7 @@ export function RepairForm() {
       setDoneBoard(BOARD_TYPES.indexOf(String(f.get("board_type"))));
       setDoneAsGuest(false);
       setDone(data.request_number);
+      track("repair_form_submit", { guest: false });
     } catch (err) {
       if (user && paths.length) await supabase.storage.from("pcb-repairs").remove(paths);
       setError(err instanceof Error ? err.message : t("common.error"));

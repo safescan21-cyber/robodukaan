@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "@/i18n/client";
+import { industryForLocation } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { getShopCategories } from "@/lib/data";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -104,7 +105,10 @@ async function AreaContent({ params }: Pick<PageProps<"/[lang]/locations/[state]
         <aside className="space-y-5">
           <section className="rounded-md bg-white p-5 text-sm ring-1 ring-slate-200">
             <h2 className="mb-2 font-bold">Industries in {x.name}</h2>
-            <ul className="space-y-1 text-slate-700">{x.industries.map((i) => <li key={i} className="first-letter:uppercase">• {INDUSTRY_LABEL[i]}</li>)}</ul>
+            <ul className="space-y-1 text-slate-700">{x.industries.map((i) => {
+              const page = industryForLocation(i);
+              return <li key={i} className="first-letter:uppercase">• {page ? <Link href={`/industries/${page.slug}`} className="text-brand-700 hover:underline">{INDUSTRY_LABEL[i]}</Link> : INDUSTRY_LABEL[i]}</li>;
+            })}</ul>
           </section>
           {nearby.length > 0 && (
             <section className="rounded-md bg-white p-5 text-sm ring-1 ring-slate-200">
