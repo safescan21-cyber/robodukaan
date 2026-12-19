@@ -158,7 +158,7 @@ export function ProductForm({ product }: { product?: Product }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium">Category *
-              <select name="category_id" required defaultValue={product?.category_id ?? ""} className={adminField}>
+              <select key={categories.length ? "loaded" : "loading"} name="category_id" required defaultValue={product?.category_id ?? ""} className={adminField}>
                 <option value="" disabled>Select category</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
