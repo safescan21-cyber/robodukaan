@@ -55,7 +55,10 @@ export default function AdminProductsPage() {
     if (error) {
       alert(error.message);
       load();
-    } else revalidateCatalog();
+    } else {
+      const slug = products?.find((p) => p.id === id)?.slug;
+      revalidateCatalog(slug ? [`/products/${slug}`] : []);
+    }
   }
 
   async function remove(p: Product) {

@@ -23,19 +23,23 @@ export async function submitWholeSite() {
   }
 }
 
+// IndexNow takes at most 10,000 links per request, so bigger lists go in batches.
 async function submitUrls(urls: string[]) {
   if (!urls.length || !SITE.startsWith("https://")) return false;
   const host = new URL(SITE).host;
-  const urlList = [...new Set(urls)].slice(0, 10000);
-  try {
-    const res = await fetch("https://api.indexnow.org/indexnow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList }),
-      signal: AbortSignal.timeout(10000),
-    });
-    return res.ok;
-  } catch {
-    return false;
+  const all = [...new Set(urls)];
+  for (let i = 0; i < all.length; i += 10000) {
+    try {
+      const res = await fetch("https://api.indexnow.org/indexnow", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: all.slice(i, i + 10000) }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) return false;
+    } catch {
+      return false;
+    }
   }
+  return true;
 }
