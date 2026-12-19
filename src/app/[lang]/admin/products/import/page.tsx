@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 import { adminField, revalidateCatalog, uploadImage } from "@/lib/admin";
+import { fetchAll } from "@/lib/fetch-all";
 import {
   IMPORT_COLUMNS, TEMPLATE_ROWS, tiersText, parseCsv, planImport, toCsv,
   type ExistingProduct, type ImportCategory, type PlannedRow,
@@ -34,7 +35,8 @@ export default function ProductImportPage() {
     const supabase = getSupabase();
     const [c, p] = await Promise.all([
       supabase.from("categories").select("id, slug, name").order("sort_order"),
-      supabase.from("products").select("id, sku, slug, images"),
+      // All products, not just the first 1,000, so existing SKUs are updated instead of added again.
+      fetchAll<ExistingProduct>((from, to) => supabase.from("products").select("id, sku, slug, images").order("id").range(from, to)),
     ]);
     if (c.error || p.error) setError((c.error ?? p.error)!.message);
     setCategories((c.data as ImportCategory[]) ?? []);
@@ -53,7 +55,10 @@ export default function ProductImportPage() {
   const bad = plan?.rows.filter((r) => r.action === "error") ?? [];
 
   async function exportProducts() {
-    const { data, error } = await getSupabase().from("products").select("*, category:categories(slug)").order("name");
+    const supabase = getSupabase();
+    const { data, error } = await fetchAll<Record<string, unknown>>((from, to) =>
+      supabase.from("products").select("*, category:categories(slug)").order("name").order("id").range(from, to),
+    );
     if (error) return setError(error.message);
     type Row = Record<string, unknown> & { category?: { slug: string } | null; specs?: Record<string, string> | null; images?: string[] | null };
     const yn = (v: unknown) => (v ? "yes" : "no");
