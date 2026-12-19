@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { supabase } from "./supabase";
+import { fetchAll } from "./fetch-all";
 import type { Banner, CaseStudy, Category, Product } from "./types";
 
 // Server-side catalog reads, cached for a minute and refreshed immediately
@@ -318,14 +319,17 @@ export async function getAllProductLinks(): Promise<{ slug: string; name: string
   "use cache";
   cacheLife("minutes");
   cacheTag("catalog");
-  const { data, error } = await supabase
-    .from("products")
-    .select("slug, name, category_id, created_at")
-    .eq("is_active", true)
-    .order("name")
-    .limit(5000);
+  const { data, error } = await fetchAll<{ slug: string; name: string; category_id: number; created_at: string }>((from, to) =>
+    supabase
+      .from("products")
+      .select("slug, name, category_id, created_at")
+      .eq("is_active", true)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
   logError("getAllProductLinks", error);
-  return data ?? [];
+  return data;
 }
 
 // Brands for the shop filter (optionally within one category), most products first.
@@ -333,13 +337,17 @@ export async function getBrands(categorySlug?: string): Promise<{ name: string; 
   "use cache";
   cacheLife("minutes");
   cacheTag("catalog");
-  let request = supabase.from("products").select("brand, category_id").eq("is_active", true).not("brand", "is", null).limit(2000);
+  let categoryId: number | undefined;
   if (categorySlug) {
     const category = await getCategory(categorySlug);
     if (!category) return [];
-    request = request.eq("category_id", category.id);
+    categoryId = category.id;
   }
-  const { data, error } = await request;
+  const { data, error } = await fetchAll<{ brand: string | null; category_id: number }>((from, to) => {
+    let request = supabase.from("products").select("brand, category_id").eq("is_active", true).not("brand", "is", null);
+    if (categoryId) request = request.eq("category_id", categoryId);
+    return request.order("id").range(from, to);
+  });
   logError("getBrands", error);
   const counts = new Map<string, number>();
   for (const row of data ?? []) {
