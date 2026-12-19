@@ -63,6 +63,9 @@ export function cleanSeo(v: unknown): SeoSettings {
   };
 }
 
+// Bing Webmaster Tools ownership code for pcbdukaan.com (from Add & verify site → HTML Meta Tag).
+const BUILT_IN_BING: EngineTag = { name: "msvalidate.01", code: "D45AF9913B5584EF1F8233B18169F76A" };
+
 // The list of verification tags; the older single Google / Bing fields are folded in, one tag per name.
 function cleanEngines(o: Record<string, unknown>): EngineTag[] {
   const rows: EngineTag[] = [];
@@ -70,6 +73,7 @@ function cleanEngines(o: Record<string, unknown>): EngineTag[] {
   if (Array.isArray(o.engines)) for (const r of o.engines.slice(0, 20)) add(r && typeof r === "object" ? engineTag((r as EngineTag).name, (r as EngineTag).code) : null);
   add(engineTag("google-site-verification", o.google));
   add(engineTag("msvalidate.01", o.bing));
+  add(BUILT_IN_BING);   // always on, so Bing Webmaster Tools stays verified whatever is saved in Admin
   return rows.slice(0, 20);
 }
 
