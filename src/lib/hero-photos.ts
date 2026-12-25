@@ -22,14 +22,43 @@ const KEYWORDS: [RegExp, string][] = [
   [/pneumatic|smc|valve|cylinder/i, "pneumatics"],
 ];
 
-// Banners with nothing to match get these, in turn (free licences, no credit needed).
-const ROTATION = ["industrial-control-boards", "semiconductors", "relays-power-components", "smps-power-supplies"];
+// Banners with nothing to match get these, in turn.
+const ROTATION = ["industrial-control-boards", "relays-power-components", "smps-power-supplies", "load-cells-weighing"];
 
 // Wikimedia thumbnails come in set widths; the hero is wide, so ask for 1280px instead of the tiles' 500px.
 const large = (url: string) => url.replace(/\/500px-/, "/1280px-");
 
+// Wider, more eye-catching scenes picked for the hero (the category tiles keep their product photos).
+const U = "https://upload.wikimedia.org/wikipedia/commons/thumb";
+const BOARD: CategoryPhoto = {
+  url: `${U}/1/13/Circuit_Board_%28260854457%29.jpeg/1280px-Circuit_Board_%28260854457%29.jpeg`,
+  credit: "Tobias Hanf", license: "CC BY-SA 3.0",
+};
+const CABINET: CategoryPhoto = {
+  url: `${U}/8/89/M1M3_Cabinet_Delivery_to_CAID_%28rubin-20180518-101345%29.tiff/lossy-page1-1280px-M1M3_Cabinet_Delivery_to_CAID_%28rubin-20180518-101345%29.tiff.jpg`,
+  credit: "Rubin Observatory/NSF/AURA", license: "CC BY 4.0",
+};
+const PANEL: CategoryPhoto = {
+  url: `${U}/c/c8/%D0%9C%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5_%D0%B1%D0%BB%D0%BE%D0%BA%D0%B8_%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D1%8B_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D1%85_%D0%B1%D1%80%D0%B5%D0%BD%D0%B4%D0%BE%D0%B2.jpg/1280px-%D0%9C%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5_%D0%B1%D0%BB%D0%BE%D0%BA%D0%B8_%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D1%8B_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D1%85_%D0%B1%D1%80%D0%B5%D0%BD%D0%B4%D0%BE%D0%B2.jpg`,
+  credit: "Retired electrician", license: "CC0",
+};
+const INDICATOR: CategoryPhoto = {
+  url: `${U}/2/27/Electronic_indicator_for_a_weigh_bridge_%282%29.jpg/1280px-Electronic_indicator_for_a_weigh_bridge_%282%29.jpg`,
+  credit: "Cjp24", license: "CC BY-SA 4.0",
+};
+const HERO_PHOTOS: Record<string, CategoryPhoto> = {
+  "industrial-control-boards": BOARD,
+  semiconductors: BOARD,
+  "smps-power-supplies": CABINET,
+  "vfd-motor-drives": CABINET,
+  "plc-io-modules": CABINET,
+  "relays-power-components": PANEL,
+  "communication-modules": PANEL,
+  "load-cells-weighing": INDICATOR,
+};
+
 function fromSlug(slug: string | undefined): HeroPhoto | null {
-  const p: CategoryPhoto | undefined = slug ? CATEGORY_PHOTOS[slug] : undefined;
+  const p: CategoryPhoto | undefined = slug ? HERO_PHOTOS[slug] ?? CATEGORY_PHOTOS[slug] : undefined;
   if (!p) return null;
   const free = !p.license || p.license === "CC0" || p.license === "Public domain";
   return { url: large(p.url), credit: p.credit ? `Photo: ${p.credit}${p.license ? ` · ${p.license}` : ""}` : undefined, needsCredit: !free && !!p.credit };
