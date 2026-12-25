@@ -195,7 +195,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
       // replacement within 7 days for damaged or defective items.
       shippingDetails: {
         "@type": "OfferShippingDetails",
-        shippingRate: { "@type": "MonetaryAmount", value: shippingFor(product.price), currency: "INR" },
+        // With GST, as the checkout charges it and as the Google Merchant feed sends it (₹49 + 18% = ₹57.82).
+        shippingRate: { "@type": "MonetaryAmount", value: shippingFor(product.price) + gstFor(shippingFor(product.price)), currency: "INR" },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
