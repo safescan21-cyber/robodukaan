@@ -69,8 +69,8 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
             <span className="absolute bottom-1 right-2 z-10 text-[10px] text-white/70">{heroPhoto(b, i).credit}</span>
           )}
           <div className={`relative flex h-full max-w-xl flex-col justify-center px-6 sm:px-16 bg-gradient-to-r ${TINTS[b.theme] ?? TINTS.dark} to-transparent`}>
-            <h2 className="text-2xl font-extrabold leading-tight text-white sm:text-4xl">{b.title}</h2>
-            {b.subtitle && <p className="mt-3 text-sm text-white/85 sm:text-lg">{b.subtitle}</p>}
+            <h2 className="text-2xl font-extrabold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] sm:text-4xl">{b.title}</h2>
+            {b.subtitle && <p className="mt-3 text-sm text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] sm:text-lg">{b.subtitle}</p>}
             <Link
               href={b.link}
               tabIndex={i === index ? 0 : -1}
