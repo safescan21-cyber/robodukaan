@@ -1,7 +1,7 @@
 // Real photos for the "Shop by category" tiles, used until the admin uploads a category photo
 // (Admin → Categories → Edit → Image; an upload always wins, "Remove current image" goes back to this one).
 // Freely licensed photos from Wikimedia Commons (credits shown under the tiles, as the licences ask),
-// and SMC's own product photo for Pneumatics (SMC dealership). Checked Dec 2026.
+// including a pneumatic cylinder for Pneumatics. Checked Dec 2026.
 export type CategoryPhoto = { url: string; credit?: string; license?: string; licenseUrl?: string; sourceUrl?: string };
 
 const W = "https://upload.wikimedia.org/wikipedia/commons/thumb";
@@ -68,7 +68,11 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
     credit: "Stanmar", license: "Public domain",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Integrated_circuit_on_microchip.jpg",
   },
-  pneumatics: { url: "https://www.smcworld.com/upfiles/etc/series/en-jp/img1-AC-D.jpg", credit: "SMC Corporation" },
+  pneumatics: {
+    url: `${W}/c/c8/Kaffeemaschine_2.0_Schieber_und_Pneumatikzylinder_ICEBE_B25.jpg/500px-Kaffeemaschine_2.0_Schieber_und_Pneumatikzylinder_ICEBE_B25.jpg`,
+    credit: "Best Tech Nick 25", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Kaffeemaschine_2.0_Schieber_und_Pneumatikzylinder_ICEBE_B25.jpg",
+  },
 };
 
 // The photo a category tile shows: the admin's upload, else the default above.

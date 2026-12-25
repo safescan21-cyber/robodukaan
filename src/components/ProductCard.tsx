@@ -14,11 +14,11 @@ export async function ProductCard({ product }: { product: Product }) {
   const off = discountPercent(product.price, product.mrp);
   const por = onRequest(product);
   return (
-    <article className="group relative flex h-full flex-col rounded-md border border-slate-200 bg-white transition hover:border-brand-600 hover:shadow-lg">
+    <article className="group relative flex h-full flex-col rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-500 hover:shadow-xl">
       <div className="absolute right-2 top-2 z-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
         <WishlistButton productId={product.id} />
       </div>
-      <Link href={`/products/${product.slug}`} className="relative block aspect-square overflow-hidden rounded-t-md p-3">
+      <Link href={`/products/${product.slug}`} className="relative block aspect-square overflow-hidden rounded-t-xl bg-gradient-to-b from-white to-slate-50 p-3 [&_img]:transition [&_img]:duration-500 group-hover:[&_img]:scale-105">
         <ProductImage imageUrl={productImage(product)} icon={product.category?.icon ?? "chip"} name={product.name} />
         <span className="absolute left-2 top-2 flex flex-col items-start gap-1">
           {product.is_new_arrival && (

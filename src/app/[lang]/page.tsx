@@ -5,6 +5,7 @@ import { getBanners, getCategories, getShopCategories, getProductRow } from "@/l
 import { ProductGridSkeleton, ProductRow, SectionHeading } from "@/components/ProductCard";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { HeroSlider } from "@/components/HeroSlider";
+import { PhotoPromo, PROMO_PHOTOS } from "@/components/PhotoPromo";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
@@ -51,20 +52,10 @@ export default async function HomePage() {
       <RecentlyViewed />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/category/vfd-motor-drives" className="group relative overflow-hidden rounded-md bg-gradient-to-r from-slate-900 to-brand-800 p-6 text-white">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-400">{t("home.drivesTag")}</p>
-          <p className="mt-2 text-2xl font-extrabold">{t("home.drivesTitle")}</p>
-          <p className="mt-1 text-sm text-slate-300">{t("home.drivesText")}</p>
-          <span className="mt-4 inline-block text-sm font-semibold underline-offset-4 group-hover:underline">{t("common.shopNow")} <span className="inline-block rtl:-scale-x-100">→</span></span>
-          <CategoryIcon name="motor" className="absolute -bottom-4 -right-4 h-36 w-36 text-white/10" />
-        </Link>
-        <Link href="/category/load-cells-weighing" className="group relative overflow-hidden rounded-md bg-gradient-to-r from-accent-600 to-amber-500 p-6 text-white">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-100">{t("home.weighTag")}</p>
-          <p className="mt-2 text-2xl font-extrabold">{t("home.weighTitle")}</p>
-          <p className="mt-1 text-sm text-amber-50">{t("home.weighText")}</p>
-          <span className="mt-4 inline-block text-sm font-semibold underline-offset-4 group-hover:underline">{t("common.shopNow")} <span className="inline-block rtl:-scale-x-100">→</span></span>
-          <CategoryIcon name="scale" className="absolute -bottom-4 -right-4 h-36 w-36 text-white/15" />
-        </Link>
+        <PhotoPromo href="/category/vfd-motor-drives" photo={PROMO_PHOTOS.vfd} shade="dark" className="min-h-48"
+          tag={t("home.drivesTag")} title={t("home.drivesTitle")} text={t("home.drivesText")} cta={t("common.shopNow")} />
+        <PhotoPromo href="/category/load-cells-weighing" photo={PROMO_PHOTOS.loadCell} shade="accent" className="min-h-48"
+          tag={<span className="text-amber-100">{t("home.weighTag")}</span>} title={t("home.weighTitle")} text={t("home.weighText")} cta={t("common.shopNow")} />
       </div>
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
@@ -80,9 +71,23 @@ export default async function HomePage() {
         <Row title="home.toolsRow" sort="popular" category="test-repair-tools" href="/category/test-repair-tools" />
       </Suspense>
 
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-100" />}>
-        <QuickFacts />
-      </Suspense>
+      <section className="relative isolate overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-8">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={PROMO_PHOTOS.workshop.url} alt="" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-slate-950/95 via-brand-900/85 to-brand-800/70" />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-400">PCB repair workshop</p>
+            <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">Faulty board? We repair it at component level</h2>
+            <p className="mt-1 max-w-2xl text-sm text-slate-200">VFD, servo, PLC, HMI and SMPS boards – send photos, get a free quote, tested before it ships back.</p>
+          </div>
+          <Link href="/pcb-repair" className="rounded-full bg-accent-500 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-accent-600">Get a free repair quote →</Link>
+        </div>
+        <Suspense fallback={<div className="mt-5 h-24 animate-pulse rounded-xl bg-white/10" />}>
+          <QuickFacts variant="dark" className="mt-5" />
+        </Suspense>
+        <span className="absolute bottom-1 right-2 text-[9px] text-white/50">{PROMO_PHOTOS.workshop.credit}</span>
+      </section>
 
       <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}>
         <SectionPillars />
@@ -109,18 +114,8 @@ async function Hero() {
         </div>
       )}
       <div className="hidden grid-rows-2 gap-4 lg:grid">
-        <Link href="/pcb-repair" className="group relative overflow-hidden rounded-md bg-brand-50 p-5 ring-1 ring-brand-100">
-          <p className="text-xs font-semibold uppercase text-brand-700">{t("home.freeQuote")}</p>
-          <p className="mt-1 text-lg font-bold text-slate-900">{t("home.repairTitle")}</p>
-          <p className="mt-2 text-sm font-semibold text-accent-700 group-hover:underline">{t("home.sendPhotos")} <span className="inline-block rtl:-scale-x-100">→</span></p>
-          <CategoryIcon name="pcb" className="absolute -bottom-3 -right-3 h-24 w-24 text-brand-600/20" />
-        </Link>
-        <Link href="/category/plc-io-modules" className="group relative overflow-hidden rounded-md bg-accent-50 p-5 ring-1 ring-accent-400/30">
-          <p className="text-xs font-semibold uppercase text-accent-700">{t("home.autoTag")}</p>
-          <p className="mt-1 text-lg font-bold text-slate-900">{t("home.plcTitle")}</p>
-          <p className="mt-2 text-sm font-semibold text-brand-700 group-hover:underline">{t("home.shopPlc")} <span className="inline-block rtl:-scale-x-100">→</span></p>
-          <CategoryIcon name="chip" className="absolute -bottom-3 -right-3 h-24 w-24 text-accent-500/25" />
-        </Link>
+        <PhotoPromo href="/pcb-repair" photo={PROMO_PHOTOS.rework} shade="brand" tag={t("home.freeQuote")} title={t("home.repairTitle")} cta={t("home.sendPhotos")} />
+        <PhotoPromo href="/category/plc-io-modules" photo={PROMO_PHOTOS.plc} shade="dark" tag={t("home.autoTag")} title={t("home.plcTitle")} cta={t("home.shopPlc")} />
       </div>
     </div>
   );
