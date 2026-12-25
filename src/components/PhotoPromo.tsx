@@ -7,10 +7,10 @@ import type { ReactNode } from "react";
 export type PromoPhoto = { url: string; credit?: string; position?: string };
 
 const SHADES = {
-  brand: "from-brand-900/95 via-brand-900/70 to-brand-900/10",
-  dark: "from-slate-950/95 via-slate-900/70 to-slate-900/10",
-  accent: "from-accent-700/95 via-accent-600/70 to-accent-500/10",
-  emerald: "from-emerald-900/95 via-emerald-800/70 to-emerald-700/10",
+  brand: "from-brand-900/90 via-brand-900/45 to-transparent",
+  dark: "from-slate-950/90 via-slate-900/45 to-transparent",
+  accent: "from-accent-700/90 via-accent-600/45 to-transparent",
+  emerald: "from-emerald-900/90 via-emerald-800/45 to-transparent",
 } as const;
 
 export function PhotoPromo({
@@ -40,7 +40,7 @@ export function PhotoPromo({
       <span className="flex max-w-sm flex-col justify-center p-5 sm:p-6">
         <span className="text-xs font-semibold uppercase tracking-widest text-accent-400">{tag}</span>
         <span className="mt-1.5 text-xl font-extrabold leading-tight drop-shadow sm:text-2xl">{title}</span>
-        {text && <span className="mt-1.5 text-sm text-white/85">{text}</span>}
+        {text && <span className="mt-1.5 text-sm text-white/90 drop-shadow">{text}</span>}
         <span className="mt-4 inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold ring-1 ring-white/25 backdrop-blur transition group-hover:bg-white group-hover:text-slate-900">
           {cta} <span className="inline-block transition group-hover:translate-x-0.5 rtl:-scale-x-100">→</span>
         </span>
