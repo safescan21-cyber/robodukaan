@@ -61,7 +61,6 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
               src={b.image_url || heroPhoto(b, i).url}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
-              loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : "auto"}
               decoding="async"
             />
