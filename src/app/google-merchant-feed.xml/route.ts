@@ -13,6 +13,10 @@ import { FREE_SHIPPING_FROM, gstFor, SHIPPING_FEE } from "@/lib/format";
 // • A product without a photo is still listed: Merchant Center then shows it as "Missing image" so the
 //   admin knows which ones need a photo (Admin → Products); it goes live once a photo is uploaded.
 // • Shipping: free from ₹499 (before GST), otherwise ₹49 + GST – the checkout rule for a single item.
+// • Brand + part number (MPN) are sent when the product has a real brand, so Google can match the part;
+//   placeholder brands ("Various", "Generic" …) are left out and the item is marked identifier_exists=no.
+// • google_product_category is set where the category is clear (parts by their name, drive/control boards);
+//   for the rest Google picks one itself.
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com").replace(/\/$/, "");
 
 type Row = {
@@ -27,7 +31,7 @@ type Row = {
   stock: number;
   image_url: string | null;
   images: string[] | null;
-  category: { name: string } | null;
+  category: { name: string; slug: string } | null;
 };
 
 async function feedProducts(): Promise<Row[]> {
@@ -38,7 +42,7 @@ async function feedProducts(): Promise<Row[]> {
   for (let from = 0; from < 20000; from += 1000) {
     const { data, error } = await supabase
       .from("products")
-      .select("slug, sku, name, brand, manufacturer, short_description, description, price, stock, image_url, images, category:categories(name)")
+      .select("slug, sku, name, brand, manufacturer, short_description, description, price, stock, image_url, images, category:categories(name, slug)")
       .eq("is_active", true)
       .gt("price", 0)
       .order("name")
@@ -69,6 +73,48 @@ const plain = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Brands that only mean "no brand" – Google rejects these as brand names.
+const NO_BRAND = /^(various|generic|unbranded|no ?brand|n\/?a|na|none|unknown|multiple|assorted|others?|-+)$/i;
+function cleanBrand(raw: string) {
+  const b = raw.split("\n")[0].replace(/^originally\s+/i, "").replace(/\s+/g, " ").trim();
+  return NO_BRAND.test(b) ? "" : b.slice(0, 70);
+}
+
+// The manufacturer part number: the SKU without our stock-list prefix, when it looks like a part number.
+function mpnFor(sku: string) {
+  const m = (sku || "").replace(/^PD-SC-/i, "").trim();
+  return /^[A-Z0-9][A-Z0-9./+#-]{1,69}$/i.test(m) ? m : "";
+}
+
+// "tantalum tantalum capacitor" → "tantalum capacitor"
+const dedupeWords = (s: string) => s.replace(/\b([A-Za-z]{2,})(\s+\1\b)+/gi, "$1");
+
+// Google product taxonomy ids (Electronics > Circuit Boards & Components > …).
+// Parts in Semiconductors & ICs are sorted by what their name says; first match wins.
+const PART_CATEGORY: [RegExp, number][] = [
+  [/\bmicrocontroller|\bmcu\b/i, 3949], // Semiconductors > Microcontrollers
+  [/\bresistor|\btrimpot|\bpotentiometer|\bpreset\b|\bvaristor|\bthermistor|\bmov\b/i, 3424], // Passive > Resistors
+  [/\bcapacitor/i, 3220], // Passive > Capacitors
+  [/\binductor|\bchoke\b/i, 3121], // Passive > Inductors
+  [/\bcrystal\b|\boscillator\b|\bresonator\b/i, 7260], // Passive > Electronic Oscillators
+  [/\bdiode|\brectifier|\bzener|\bschottky|\btvs\b/i, 3632], // Semiconductors > Diodes
+  [/\b(ic|ics|op-?amp|opamp|regulator|comparator|timer|eprom|eeprom|driver|optocoupler|opto-?isolator|microprocessor|voltage reference)\b/i, 7257], // Semiconductors > Integrated Circuits & Chips
+  [/\btransistor|\bmosfet|\bigbt|\bdarlington|\bjfet\b|\bbjt\b/i, 3094], // Semiconductors > Transistors
+];
+const CATEGORY_DEFAULT: Record<string, number> = {
+  semiconductors: 3991, // Circuit Boards & Components > Semiconductors (SCRs, triacs and anything not matched above)
+  "industrial-control-boards": 7264, // Circuit Boards & Components > Printed Circuit Boards
+  "vfd-motor-drives": 7264,
+};
+function googleCategory(p: Row) {
+  const slug = p.category?.slug ?? "";
+  if (slug === "semiconductors") {
+    const hit = PART_CATEGORY.find(([re]) => re.test(p.name));
+    if (hit) return hit[1];
+  }
+  return CATEGORY_DEFAULT[slug] ?? 0;
+}
+
 const money = (n: number) => `${(Math.round(n * 100) / 100).toFixed(2)} INR`;
 
 const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE}${u.startsWith("/") ? "" : "/"}${u}`);
@@ -76,9 +122,11 @@ const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE}${u.startsWi
 function item(p: Row) {
   const price = Number(p.price);
   const photos = [...new Set([...(p.images ?? []), ...(p.image_url ? [p.image_url] : [])].filter(Boolean))].map(absUrl);
-  const title = plain(p.name).slice(0, 150);
+  const title = dedupeWords(plain(p.name)).slice(0, 150);
   const description = (plain(p.description || "") || plain(p.short_description || "") || title).slice(0, 5000);
-  const brand = (p.brand || p.manufacturer || "").trim();
+  const brand = cleanBrand(p.brand || p.manufacturer || "");
+  const mpn = brand ? mpnFor(p.sku) : "";
+  const gpc = googleCategory(p);
   const shipping = price >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE + gstFor(SHIPPING_FEE);
   const tags = [
     `<g:id>${esc(p.sku || p.slug)}</g:id>`,
@@ -91,7 +139,8 @@ function item(p: Row) {
     `<g:price>${money(price + gstFor(price))}</g:price>`,
     `<g:condition>new</g:condition>`,
     brand ? `<g:brand>${esc(brand)}</g:brand>` : "",
-    `<g:identifier_exists>no</g:identifier_exists>`,
+    mpn ? `<g:mpn>${esc(mpn)}</g:mpn>` : `<g:identifier_exists>no</g:identifier_exists>`,
+    gpc ? `<g:google_product_category>${gpc}</g:google_product_category>` : "",
     p.category?.name ? `<g:product_type>${esc(p.category.name)}</g:product_type>` : "",
     `<g:shipping><g:country>IN</g:country><g:price>${money(shipping)}</g:price></g:shipping>`,
   ].filter(Boolean);
