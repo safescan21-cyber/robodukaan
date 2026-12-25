@@ -3,16 +3,16 @@
 import Link from "@/i18n/client";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/types";
-import { CategoryIcon } from "./CategoryIcon";
 import { useI18n } from "@/i18n/client";
+import { heroPhoto } from "@/lib/hero-photos";
 
-const THEMES: Record<Banner["theme"], string> = {
-  blue: "from-brand-800 via-brand-700 to-brand-600",
-  orange: "from-accent-600 via-accent-500 to-amber-400",
-  dark: "from-slate-900 via-slate-800 to-brand-900",
-  green: "from-emerald-800 via-emerald-700 to-teal-600",
+// Colour of the shade over the photo (left side, behind the text): the banner's theme from Admin → Banners.
+const TINTS: Record<Banner["theme"], string> = {
+  blue: "from-brand-900/85 via-brand-800/55",
+  orange: "from-accent-700/85 via-accent-600/50",
+  dark: "from-slate-950/85 via-slate-900/55",
+  green: "from-emerald-900/85 via-emerald-800/55",
 };
-const ICONS = ["pcb", "power", "scale", "chip", "motor"];
 
 export function HeroSlider({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
@@ -54,19 +54,22 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
               preload={i === 0 ? "auto" : "metadata"}
               aria-hidden="true"
             />
-          ) : b.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <div className={`absolute inset-0 bg-gradient-to-r ${THEMES[b.theme]}`}>
-              <div className="absolute -right-10 top-1/2 hidden -translate-y-1/2 opacity-90 sm:block">
-                <div className="flex h-72 w-72 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 lg:h-96 lg:w-96">
-                  <CategoryIcon name={ICONS[i % ICONS.length]} className="h-36 w-36 text-white/80 lg:h-48 lg:w-48" />
-                </div>
-              </div>
-            </div>
+            // The admin's banner image, else a real photo matched to the banner (see lib/hero-photos.ts).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={b.image_url || heroPhoto(b, i).url}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "auto"}
+              decoding="async"
+            />
           )}
-          <div className={`relative flex h-full max-w-xl flex-col justify-center px-6 sm:px-16 ${b.image_url || b.video_url ? "bg-gradient-to-r from-black/60 to-transparent" : ""}`}>
+          {!b.image_url && !b.video_url && heroPhoto(b, i).needsCredit && (
+            <span className="absolute bottom-1 right-2 z-10 text-[10px] text-white/70">{heroPhoto(b, i).credit}</span>
+          )}
+          <div className={`relative flex h-full max-w-xl flex-col justify-center px-6 sm:px-16 bg-gradient-to-r ${TINTS[b.theme] ?? TINTS.dark} to-transparent`}>
             <h2 className="text-2xl font-extrabold leading-tight text-white sm:text-4xl">{b.title}</h2>
             {b.subtitle && <p className="mt-3 text-sm text-white/85 sm:text-lg">{b.subtitle}</p>}
             <Link
