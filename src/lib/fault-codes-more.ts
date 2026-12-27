@@ -2,7 +2,7 @@
 // library did not cover – Siemens SINAMICS G120, ABB ACS580/ACS880, Inovance MD drives and servos, Omron MX2/JX
 // and Fanuc CNC servo & spindle amplifiers. Code numbers and names follow each maker's own manual; the causes and
 // checks are written in our own words from repair experience. Pages tell readers to confirm with the manual.
-import type { DriveBrand } from "./fault-codes";
+import type { DriveBrand, FaultCode } from "./fault-codes";
 
 const overcurrent = [
   "Disconnect the motor cable and run the drive with no motor: if the fault stays, the drive itself is faulty",
@@ -395,3 +395,42 @@ export const MORE_BRANDS_2: DriveBrand[] = [
     ],
   },
 ];
+
+// More codes for brands already listed. Yaskawa Sigma-7 (SGD7S) names follow the Sigma-7 product manual's alarm list.
+const ysk = (code: string, name: string, causes: string[], check: string[], board?: boolean): FaultCode =>
+  ({ code, name, causes, check, board, aliases: [code.replace(".", ""), `Alarm ${code}`, `${code} Sigma-7`] });
+const sysAlarm = ["Switch the SERVOPACK off and on again", "If the alarm repeats with nothing changed, the SERVOPACK's control board needs repair"];
+
+export const EXTRA_CODES: Record<string, FaultCode[]> = {
+  "yaskawa-servo": [
+    ysk("A.030", "Main circuit detector error", ["Fault in the circuit that monitors the main circuit power", "Power board damaged"], sysAlarm, true),
+    ysk("A.040", "Parameter setting error", ["A parameter is outside its allowed range or does not fit this SERVOPACK / motor"], ["Read which parameter is wrong in SigmaWin+ and correct it", "Initialise parameters (Fn005) only if you have a backup"]),
+    ysk("A.041", "Encoder output pulse setting error", ["Encoder output pulse setting (Pn212 / Pn281) outside the allowed range"], ["Correct the encoder output pulse setting, then switch power off and on"]),
+    ysk("A.042", "Parameter combination error", ["Two related parameters (e.g. electronic gear and speed) together go beyond a limit"], ["Check the electronic gear ratio and the program jog / speed settings together"]),
+    ysk("A.050", "Combination error", ["Servomotor capacity does not suit this SERVOPACK", "Encoder cable fault, so the motor cannot be identified"], ["Check that motor and SERVOPACK ratings match", "Check the encoder cable"]),
+    ysk("A.0b0", "Invalid servo ON command", ["A servo ON command came while a utility function was running"], ["Finish or cancel the utility function, switch power off and on, then give servo ON again"]),
+    ysk("A.101", "Motor overcurrent detected", ["Current to the motor too high – short in the motor cable or winding", "Gains too high or sudden load"], overcurrent, true),
+    ysk("A.330", "Main circuit power supply wiring error", ["AC / DC supply setting (Pn001) does not match the wiring", "Regenerative resistor wiring or setting wrong"], ["Check Pn001 against the actual supply wiring", "Check the regenerative resistor wiring and Pn600 / Pn603"]),
+    ysk("A.511", "Encoder output pulse overspeed", ["Motor speed too high for the encoder output pulse setting"], ["Lower the encoder output pulse setting (Pn212) or the maximum speed"]),
+    ysk("A.520", "Vibration alarm", ["Machine vibrating – gains too high for the load or mechanical resonance"], ["Lower the gains or run autotuning again", "Check couplings, belts and mounting for looseness"]),
+    ysk("A.521", "Autotuning alarm", ["Vibration detected during tuning-less or autotuning"], ["Lower the tuning level or set the load inertia, then tune again", "Check the machine for looseness"]),
+    ysk("A.550", "Maximum speed setting error", ["Maximum motor speed setting (Pn385) higher than the motor allows"], ["Set Pn385 within the motor's maximum speed"]),
+    ysk("A.7A1", "Internal temperature error (control board)", ["Control board too hot – panel too hot or SERVOPACK fan stopped"], overheat),
+    ysk("A.7A2", "Internal temperature error (power board)", ["Power board too hot – fan, airflow or overload"], overheat),
+    ysk("A.7Ab", "SERVOPACK built-in fan stopped", ["Internal fan blocked by dust or oil, or worn out"], ["Clean or replace the SERVOPACK fan", "Check the fan connector"]),
+    ysk("A.820", "Encoder checksum error", ["Encoder memory data error – encoder fault or noise"], encoder),
+    ysk("A.830", "Encoder battery alarm", ["Absolute encoder battery voltage low or the battery disconnected"], ["Replace the battery with the control power on", "If the position was lost, set up the absolute encoder again (Fn008)"]),
+    ysk("A.840", "Encoder data alarm", ["Encoder data incorrect – encoder fault or noise on the cable"], encoder),
+    ysk("A.850", "Encoder overspeed", ["Motor turned too fast while the encoder was on battery power, e.g. moved by hand at power on"], ["Keep the motor still during power on", "If it repeats, the encoder needs replacement"]),
+    ysk("A.860", "Encoder overheated", ["Encoder too hot – motor overloaded or hot surroundings"], ["Check motor load and cooling", "If the motor is cool, the encoder may be faulty"]),
+    ysk("A.861", "Motor overheated", ["Motor temperature too high – overload or poor cooling"], servoLoad),
+    ysk("A.b33", "Current detection error 3", ["Current detection circuit in the SERVOPACK faulty"], sysAlarm, true),
+    ysk("A.bF0", "System alarm 0", ["Internal program error in the SERVOPACK (A.bF1 to A.bF8 are similar)"], sysAlarm, true),
+    ysk("A.C10", "Servomotor out of control", ["Motor wiring order U, V, W wrong", "Encoder or motor fault"], ["Check U, V, W wiring order", "Check the encoder cable"], true),
+    ysk("A.C20", "Phase detection error", ["Linear motor phase (polarity) detection failed – wiring or sensor problem"], ["Check motor wiring and the polarity sensor", "Run polarity detection again"]),
+    ysk("A.C80", "Encoder clear error or multiturn limit setting error", ["Multiturn data could not be cleared or the multiturn limit was set wrongly"], ["Clear the encoder again (Fn008)", "Check the multiturn limit setting (Pn205)"]),
+    ysk("A.Cb0", "Encoder echoback error", ["Communication check with the encoder failed – cable, noise or encoder"], encoder),
+    ysk("A.CC0", "Multiturn limit disagreement", ["Multiturn limit in the SERVOPACK and the encoder differ"], ["Set the same multiturn limit in both (Fn013)"]),
+    ysk("A.d01", "Position deviation overflow at servo ON", ["Position error was already large when the servo turned on – the axis moved while off"], ["Clear the position deviation before servo ON", "Check the brake on vertical axes"]),
+  ],
+};
