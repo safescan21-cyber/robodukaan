@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "@/i18n/client";
 import { loadFaultItems, type FaultItem } from "./FaultSearch";
 
-const KINDS: [string, string][] = [["", "All"], ["vfd", "VFD / inverter"], ["servo", "Servo"], ["plc", "PLC"], ["comm", "HMI & communication"]];
-const KIND_TAG: Record<string, string> = { vfd: "bg-brand-50 text-brand-700", servo: "bg-violet-50 text-violet-700", plc: "bg-emerald-50 text-emerald-700", comm: "bg-sky-50 text-sky-700" };
+const KINDS: [string, string][] = [["", "All"], ["vfd", "VFD / inverter"], ["servo", "Servo"], ["cnc", "CNC"], ["plc", "PLC"], ["comm", "HMI & communication"]];
+const KIND_TAG: Record<string, string> = { vfd: "bg-brand-50 text-brand-700", servo: "bg-violet-50 text-violet-700", cnc: "bg-amber-50 text-amber-700", plc: "bg-emerald-50 text-emerald-700", comm: "bg-sky-50 text-sky-700" };
 const PAGE = 24;
 
 // Browse every code as cards: filter by equipment type and brand, then "Show more".
