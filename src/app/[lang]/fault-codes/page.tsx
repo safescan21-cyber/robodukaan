@@ -39,14 +39,14 @@ export default async function FaultCodesPage() {
       </section>
       <FaultBrowser brands={DRIVE_BRANDS.map((b) => ({ slug: b.slug, name: b.short && b.brand.length > 22 ? b.short : b.brand, kind: b.kind ?? "vfd", count: b.codes.length }))} />
       <h2 className="mt-12 text-2xl font-extrabold">Browse by brand</h2>
-      {(["vfd", "servo", "plc", "comm"] as const).map((kind) => {
+      {(["vfd", "servo", "cnc", "plc", "comm"] as const).map((kind) => {
         const brands = DRIVE_BRANDS.filter((b) => (b.kind ?? "vfd") === kind);
-        const style = { vfd: ["motor", "bg-brand-50 text-brand-700"], servo: ["drone", "bg-violet-50 text-violet-700"], plc: ["chip", "bg-emerald-50 text-emerald-700"], comm: ["wifi", "bg-sky-50 text-sky-700"] }[kind];
+        const style = { vfd: ["motor", "bg-brand-50 text-brand-700"], servo: ["drone", "bg-violet-50 text-violet-700"], cnc: ["wrench", "bg-amber-50 text-amber-700"], plc: ["chip", "bg-emerald-50 text-emerald-700"], comm: ["wifi", "bg-sky-50 text-sky-700"] }[kind];
         return (
           <section key={kind} className="mt-10">
             <div className="flex items-center gap-3">
               <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${style[1]}`}><CategoryIcon name={style[0]} className="h-6 w-6" /></span>
-              <h2 className="text-xl font-bold">{kind === "vfd" ? "VFD / inverter (AC drive) error codes" : kind === "servo" ? "Servo drive alarm codes" : kind === "plc" ? "PLC error codes & status LED faults" : "HMI & PLC communication errors (Modbus, DF1, SNPX, FINS, PPI …)"}</h2>
+              <h2 className="text-xl font-bold">{kind === "vfd" ? "VFD / inverter (AC drive) error codes" : kind === "servo" ? "Servo drive alarm codes" : kind === "cnc" ? "CNC control alarms" : kind === "plc" ? "PLC error codes & status LED faults" : "HMI & PLC communication errors (Modbus, DF1, SNPX, FINS, PPI …)"}</h2>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {brands.map((b) => (

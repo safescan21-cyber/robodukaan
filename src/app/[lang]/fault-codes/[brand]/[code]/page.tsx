@@ -28,7 +28,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/fault-codes/[br
   if (!f) return { title: "Not found" };
   const { brand: b, code: c } = f;
   const first = c.code.split(" / ")[0];
-  const word = b.kind === "servo" ? "alarm" : "error";
+  const word = b.kind === "servo" || b.kind === "cnc" ? "alarm" : "error";
   // ≤ 48 characters + " | PCBDukaan" so Google shows the whole title.
   const title = fit([
     `${b.brand} ${first} ${word}: ${c.name} – fix`,
@@ -63,7 +63,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
   const { brand: b, code: c } = f;
   const { t } = await getT();
   const url = `${SITE}/fault-codes/${b.slug}/${codeSlug(c)}`;
-  const word = b.kind === "servo" ? "alarm" : "error";
+  const word = b.kind === "servo" || b.kind === "cnc" ? "alarm" : "error";
   const idx = b.codes.indexOf(c);
   const related = [...b.codes.slice(idx + 1), ...b.codes.slice(0, idx)].slice(0, 8);
   // Same problem on other brands (by the first important word of the name, e.g. "overcurrent", "earth").
@@ -116,7 +116,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
       <section className="mt-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="text-lg font-bold">What {c.code} means</h2>
         <p className="mt-2 text-slate-700">
-          {b.kind === "plc" || b.kind === "comm" ? (
+          {b.kind === "plc" || b.kind === "comm" || b.kind === "cnc" ? (
             <><strong className="font-mono">{c.code}</strong> on a {b.brand} means: <strong>{c.name.toLowerCase()}</strong>.
             {" "}Note what the machine was doing and whether it happens after a power cut, a program change or at random – that points to the cause.</>
           ) : (
@@ -165,7 +165,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
           {" · "}<Link href="/pcb-design" className="text-brand-700 hover:underline">Learn PCB design &amp; repair basics</Link>
           {" · "}<Link href="/pcb-repair-course" className="text-brand-700 hover:underline">PCB repair course</Link></p>
       </section>
-      <div className="mt-8"><RepairCta place={`${b.brand} drive`} /></div>
+      <div className="mt-8"><RepairCta place={b.kind === "cnc" ? `${b.brand} control` : `${b.brand} drive`} /></div>
     </>
   );
 }

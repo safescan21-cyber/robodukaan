@@ -12,6 +12,7 @@ const SERVICE: Record<NonNullable<DriveBrand["kind"]>, { slug: string; label: st
   servo: { slug: "servo-drive-repair", label: "servo drive repair" },
   plc: { slug: "plc-repair", label: "PLC repair" },
   comm: { slug: "hmi-repair", label: "HMI & PLC communication repair" },
+  cnc: { slug: "machine-control-board-repair", label: "CNC & machine control board repair" },
 };
 
 // Matched on the fault's name, so "DC link overvoltage" doesn't pull in RS485 converters; `cause` also looks in

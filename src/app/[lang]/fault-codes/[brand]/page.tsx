@@ -27,7 +27,9 @@ export async function generateMetadata(props: PageProps<"/[lang]/fault-codes/[br
   const codes = b.codes.slice(0, 4).map((c) => c.code).join(", ");
   const short = b.codes.slice(0, 2).map((c) => c.code).join(", ");
   // Keep titles under ~60 characters (with " | PCBDukaan") so Google shows them in full.
-  const opts = b.kind === "servo"
+  const opts = b.kind === "cnc"
+    ? [`${b.brand} alarm list – meaning & fix`, `${b.brand} alarms – meaning & fix`, `${b.short ?? b.brand} alarms – meaning & fix`]
+    : b.kind === "servo"
     ? [`${b.brand} alarm codes – meaning & fix`, `${b.brand} alarm codes`]
     : b.kind === "plc"
     ? [`${b.brand} error codes & LED faults – fix`, `${b.brand} error codes & LEDs`, `${b.brand} error codes`]
@@ -68,7 +70,7 @@ async function BrandFaults({ params }: Pick<PageProps<"/[lang]/fault-codes/[bran
         ],
       }} />
       <Breadcrumbs schema={false} items={[{ label: t("nav.faultCodes"), href: "/fault-codes" }, { label: b.brand }]} />
-      <h1 className="text-3xl font-extrabold">{b.brand} {b.kind === "servo" ? "servo drive alarm codes" : b.kind === "plc" ? "error codes & LED faults" : b.kind === "comm" ? "– communication error codes" : "inverter & VFD error codes"}</h1>
+      <h1 className="text-3xl font-extrabold">{b.brand} {b.kind === "cnc" ? "alarm codes" : b.kind === "servo" ? "servo drive alarm codes" : b.kind === "plc" ? "error codes & LED faults" : b.kind === "comm" ? "– communication error codes" : "inverter & VFD error codes"}</h1>
       <p className="mt-1 text-sm text-slate-500">{b.series}</p>
       <p className="mt-3 max-w-3xl text-slate-700">{b.intro}</p>
 
