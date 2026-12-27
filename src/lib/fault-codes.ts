@@ -3,6 +3,7 @@
 // the drive manual. `board` = this fault often points to a power/control board problem we repair.
 
 import { COMM_BRANDS } from "./fault-codes-comm";
+import { MORE_BRANDS } from "./fault-codes-more";
 
 export type FaultCode = {
   code: string;
@@ -21,6 +22,7 @@ export type DriveBrand = {
   short?: string; // short name for page titles when the full name is too long (e.g. "Mitsubishi FX")
   intro: string;
   codes: FaultCode[];
+  repairAs?: string; // a series page of a brand already listed (e.g. "siemens-g120" → "siemens"): repair links use that brand, no repair page of its own
 };
 
 const overcurrentChecks = [
@@ -661,7 +663,7 @@ const BASE_BRANDS: DriveBrand[] = [
 ];
 
 // HMI & PLC communication errors (C-more, Modbus, AB DF1/DH485, GE SNPX, Mitsubishi Q, Omron, S7-200 PPI).
-export const DRIVE_BRANDS: DriveBrand[] = [...BASE_BRANDS, ...COMM_BRANDS];
+export const DRIVE_BRANDS: DriveBrand[] = [...BASE_BRANDS, ...MORE_BRANDS, ...COMM_BRANDS];
 
 export function getDriveBrand(slug: string) {
   return DRIVE_BRANDS.find((b) => b.slug === slug);

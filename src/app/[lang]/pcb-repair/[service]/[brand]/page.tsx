@@ -51,6 +51,8 @@ async function BrandRepair({ params }: Pick<PageProps<"/[lang]/pcb-repair/[servi
   const { t } = await getT();
   const fb = b.faultBrand ? DRIVE_BRANDS.find((x) => x.slug === b.faultBrand) : undefined;
   const boardCodes = fb ? fb.codes.filter((c) => c.board).slice(0, 10) : [];
+  // Series with their own code pages that repair under this brand (e.g. SINAMICS G120 under Siemens VFD repair).
+  const seriesPages = fb ? DRIVE_BRANDS.filter((x) => x.repairAs === fb.slug) : [];
   const others = brandsForService(b.service).filter((x) => x.slug !== b.slug);
   const url = `${SITE}/pcb-repair/${b.service}/${b.slug}`;
   const priceLine = s.prices?.length ? s.prices.map((p) => `${p.item}: ${priceText(p, t)}`).join("; ") : "";
@@ -107,7 +109,8 @@ async function BrandRepair({ params }: Pick<PageProps<"/[lang]/pcb-repair/[servi
               <li key={c.code}><Link href={`/fault-codes/${fb.slug}/${codeSlug(c)}`} className="text-brand-700 hover:underline"><span className="font-mono">{c.code}</span> – {c.name}</Link></li>
             ))}
           </ul>
-          <p className="mt-3 text-sm"><Link href={`/fault-codes/${fb.slug}`} className="font-semibold text-brand-700 hover:underline">All {fb.brand} error codes →</Link></p>
+          <p className="mt-3 text-sm"><Link href={`/fault-codes/${fb.slug}`} className="font-semibold text-brand-700 hover:underline">All {fb.brand} error codes →</Link>
+            {seriesPages.map((x) => <span key={x.slug}>{" · "}<Link href={`/fault-codes/${x.slug}`} className="font-semibold text-brand-700 hover:underline">{x.brand} error codes →</Link></span>)}</p>
         </section>
       )}
 

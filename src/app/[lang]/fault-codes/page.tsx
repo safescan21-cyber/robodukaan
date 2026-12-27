@@ -12,7 +12,7 @@ import { pageSeoMeta } from "@/lib/page-seo";
 
 export const metadata: Metadata = {
   title: "VFD, servo & PLC error codes – meaning & fix",
-  description: "What VFD, servo and PLC error codes mean – oc, ov, Lv, GF, AL-014, F30001, SF/BF LED, 6105 – with causes and fixes for Delta, Siemens, Mitsubishi, Yaskawa, ABB and more.",
+  description: "VFD, servo, CNC and PLC error codes explained – oc, AL-014, F07801, 2310, Err02, SV0401, SF LED – causes and fixes for Delta, Siemens, ABB, Inovance, Fanuc.",
   // Content is English in every language; the canonical is the English address.
   ...pageSeoMeta("/fault-codes", "en", true),
   alternates: { canonical: "/fault-codes" },
@@ -32,7 +32,7 @@ export default async function FaultCodesPage() {
         <p className="relative mt-2 max-w-2xl text-slate-300">{t("fault.intro")}</p>
         <div className="relative mt-6 max-w-2xl"><FaultSearch /></div>
         <p className="relative mt-4 flex flex-wrap gap-2 text-xs">
-          {["oc", "ov", "Lv", "GFF", "AL-014", "E.OC1", "F0001", "SF LED"].map((x) => (
+          {["oc", "ov", "Lv", "GFF", "AL-014", "E.OC1", "F07801", "2310", "Err02", "SV0401", "SF LED"].map((x) => (
             <Link key={x} href={`/fault-codes?q=${encodeURIComponent(x)}`} className="rounded-full bg-white/10 px-3 py-1 font-mono ring-1 ring-white/20 hover:bg-white/20">{x}</Link>
           ))}
         </p>
