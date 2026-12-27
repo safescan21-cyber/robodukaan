@@ -13,7 +13,7 @@ export type RepairBrand = {
 
 const vfdName: Record<string, string> = { "allen-bradley": "Allen-Bradley PowerFlex", ls: "LS (LSIS)" };
 const servoName: Record<string, string> = {
-  "delta-servo": "Delta", "yaskawa-servo": "Yaskawa", "mitsubishi-servo": "Mitsubishi", "panasonic-servo": "Panasonic", "siemens-servo": "Siemens",
+  "delta-servo": "Delta", "yaskawa-servo": "Yaskawa", "mitsubishi-servo": "Mitsubishi", "panasonic-servo": "Panasonic", "siemens-servo": "Siemens", "inovance-servo": "Inovance",
 };
 // PLC error-code pages → the PLC repair page of the same brand (below).
 const plcFaults: Record<string, string> = {
@@ -26,7 +26,7 @@ const fromDrive = (b: DriveBrand): RepairBrand =>
     : { service: "vfd-drive-repair", slug: b.slug, brand: vfdName[b.slug] ?? b.brand, noun: "VFD", series: b.series, faultBrand: b.slug };
 
 export const REPAIR_BRANDS: RepairBrand[] = [
-  ...DRIVE_BRANDS.filter((b) => b.kind !== "plc" && b.kind !== "comm").map(fromDrive),
+  ...DRIVE_BRANDS.filter((b) => b.kind !== "plc" && b.kind !== "comm" && !b.repairAs).map(fromDrive),
   { service: "plc-repair", slug: "siemens", brand: "Siemens", noun: "PLC", series: "S7-200, S7-200 SMART, S7-1200, S7-300, LOGO!" },
   { service: "plc-repair", slug: "allen-bradley", brand: "Allen-Bradley", noun: "PLC", series: "MicroLogix, CompactLogix, SLC 500" },
   { service: "plc-repair", slug: "mitsubishi", brand: "Mitsubishi", noun: "PLC", series: "FX3U, FX3G, FX5U, Q series" },
@@ -49,4 +49,8 @@ for (const b of REPAIR_BRANDS) if (b.service === "plc-repair" && plcFaults[b.slu
 
 export const brandsForService = (service: string) => REPAIR_BRANDS.filter((b) => b.service === service);
 export const getRepairBrand = (service: string, slug: string) => REPAIR_BRANDS.find((b) => b.service === service && b.slug === slug);
-export const repairBrandForFaultBrand = (faultSlug: string) => REPAIR_BRANDS.find((b) => b.faultBrand === faultSlug);
+// A series page (e.g. SINAMICS G120) links to its brand's repair page (Siemens VFD repair).
+export const repairBrandForFaultBrand = (faultSlug: string) => {
+  const target = DRIVE_BRANDS.find((b) => b.slug === faultSlug)?.repairAs ?? faultSlug;
+  return REPAIR_BRANDS.find((b) => b.faultBrand === target);
+};
