@@ -303,7 +303,7 @@ export const REPAIR_SERVICES: RepairService[] = [
     faults: ["Board doesn't power up", "Inputs or outputs not working", "Display or keypad faults", "Burnt tracks, connectors or components", "Intermittent faults when warm"],
     brands: ["CNC controllers", "injection moulding machines", "packing machines", "textile machines", "printing machines"],
     category: "industrial-control-boards",
-    faultCodes: ["sinumerik", "fanuc"],
+    faultCodes: ["sinumerik", "fanuc-cnc", "mitsubishi-cnc", "fanuc"],
     prices: [{ item: "CNC / machine control card", from: 2500, to: 5500 }, { item: "Large or multi-layer machine board", from: 5500 }],
     faqs: [PROCESS_FAQ, { q: "Can you repair a board without a circuit diagram?", a: "Often yes – most faults can be traced at component level without a diagram. Clear photos of both sides of the board help us quote accurately." }],
   },

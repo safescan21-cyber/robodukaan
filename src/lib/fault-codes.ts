@@ -3,7 +3,7 @@
 // the drive manual. `board` = this fault often points to a power/control board problem we repair.
 
 import { COMM_BRANDS } from "./fault-codes-comm";
-import { EXTRA_CODES, MORE_BRANDS, MORE_BRANDS_2 } from "./fault-codes-more";
+import { EXTRA_CODES, MORE_BRANDS, MORE_BRANDS_2, MORE_BRANDS_3 } from "./fault-codes-more";
 
 export type FaultCode = {
   code: string;
@@ -663,7 +663,7 @@ const BASE_BRANDS: DriveBrand[] = [
 ];
 
 // HMI & PLC communication errors (C-more, Modbus, AB DF1/DH485, GE SNPX, Mitsubishi Q, Omron, S7-200 PPI).
-export const DRIVE_BRANDS: DriveBrand[] = [...BASE_BRANDS, ...MORE_BRANDS, ...MORE_BRANDS_2, ...COMM_BRANDS]
+export const DRIVE_BRANDS: DriveBrand[] = [...BASE_BRANDS, ...MORE_BRANDS, ...MORE_BRANDS_2, ...MORE_BRANDS_3, ...COMM_BRANDS]
   .map((b) => (EXTRA_CODES[b.slug] ? { ...b, codes: [...b.codes, ...EXTRA_CODES[b.slug]] } : b));
 
 export function getDriveBrand(slug: string) {
