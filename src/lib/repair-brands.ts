@@ -11,9 +11,9 @@ export type RepairBrand = {
   faultBrand?: string; // DRIVE_BRANDS slug with error codes
 };
 
-const vfdName: Record<string, string> = { "allen-bradley": "Allen-Bradley PowerFlex", ls: "LS (LSIS)" };
+const vfdName: Record<string, string> = { "allen-bradley": "Allen-Bradley PowerFlex", ls: "LS (LSIS)", "control-techniques": "Control Techniques Unidrive" };
 const servoName: Record<string, string> = {
-  "delta-servo": "Delta", "yaskawa-servo": "Yaskawa", "mitsubishi-servo": "Mitsubishi", "panasonic-servo": "Panasonic", "siemens-servo": "Siemens", "inovance-servo": "Inovance",
+  "delta-servo": "Delta", "yaskawa-servo": "Yaskawa", "mitsubishi-servo": "Mitsubishi", "panasonic-servo": "Panasonic", "siemens-servo": "Siemens", "inovance-servo": "Inovance", "rexroth-servo": "Bosch Rexroth",
 };
 // PLC error-code pages → the PLC repair page of the same brand (below).
 const plcFaults: Record<string, string> = {
