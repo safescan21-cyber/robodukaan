@@ -2,10 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "@/i18n/client";
+import { STORE } from "@/lib/constants";
+import { waHref } from "./ContactNumber";
 
 export type FaultItem = { b: string; bs: string; c: string; s: string; n: string; a: string; k: string };
 
 const norm = (x: string) => x.toLowerCase().replace(/[\s._\-/:]+/g, "");
+// Same code with leading zeros dropped, so "F21", "F021" and "F0021" (or "SV401" and "SV0401") all match.
+const noZero = (x: string) => x.replace(/(^|[a-z])0+(?=\d)/g, "$1");
 
 // Type an error code ("oc", "AL-014", "F30001", "E.OC1") or a word ("earth fault") – matching pages appear at once.
 // The full list (900+ codes) is loaded from /fault-index.json the first time it's needed.
@@ -34,6 +38,7 @@ export function FaultSearch({ items: given, autoFocus = false }: { items?: Fault
         const codes = [it.c, ...it.c.split(" / "), ...it.a.split("|")].filter(Boolean).map(norm);
         let score = 0;
         if (codes.some((c) => c === nq)) score = 100;
+        else if (codes.some((c) => noZero(c) === noZero(nq))) score = 90;
         else if (codes.some((c) => c.startsWith(nq))) score = 60;
         else if (nq.length >= 3 && codes.some((c) => c.includes(nq))) score = 40;
         const text = `${it.b} ${it.n}`.toLowerCase();
@@ -59,7 +64,8 @@ export function FaultSearch({ items: given, autoFocus = false }: { items?: Fault
           {!given && !loaded ? (
             <p className="p-4 text-sm text-slate-500">Loading codes…</p>
           ) : hits.length === 0 ? (
-            <p className="p-4 text-sm text-slate-600">No code found for “{q}”. Check the brand list below, or <Link href="/pcb-repair" className="font-semibold text-brand-700 underline">send us a photo of the display</Link>.</p>
+            <p className="p-4 text-sm text-slate-600">No code found for “{q}”. Check the brand list below, <Link href="/pcb-repair" className="font-semibold text-brand-700 underline">send us a photo of the display</Link>
+              {STORE.whatsapp ? <>, or <a href={waHref(`Hi PCBDukaan, my machine shows the code ${q.trim()}. What does it mean?`)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">ask us on WhatsApp</a></> : null}.</p>
           ) : (
             <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto">
               {hits.map(({ it }) => (

@@ -1,6 +1,8 @@
 import Link from "@/i18n/client";
 import type { DriveBrand, FaultCode } from "@/lib/fault-codes";
 import { repairBrandForFaultBrand } from "@/lib/repair-brands";
+import { STORE } from "@/lib/constants";
+import { WhatsAppIcon, waHref } from "@/components/ContactNumber";
 
 // Call-to-action right after a fault code's causes and checks (SEO guide §8 "Error codes → repair services &
 // spares"): a free photo repair quote for the matching repair service, and the spare parts that this kind of
@@ -67,6 +69,12 @@ export function FaultCta({ brand, code }: { brand: DriveBrand; code: FaultCode }
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/pcb-repair#repair-form" className="rounded-md bg-accent-500 px-4 py-2 text-sm font-bold text-white hover:bg-accent-600">📷 Free photo repair quote</Link>
+            {STORE.whatsapp ? (
+              <a href={waHref(`Hi PCBDukaan, my ${brand.brand} shows ${code.code.split(" / ")[0]} (${code.name}). Can you help?`)} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#25D366] px-4 py-2 text-sm font-bold text-white hover:brightness-95">
+                <WhatsAppIcon className="h-4 w-4" blink={false} /> Ask about {code.code.split(" / ")[0]} on WhatsApp
+              </a>
+            ) : null}
             <Link href={rb ? `/pcb-repair/${rb.service}/${rb.slug}` : `/pcb-repair/${svc.slug}`} className="rounded-md bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/20">
               {rb ? `${rb.brand} ${rb.noun} repair` : svc.label.charAt(0).toUpperCase() + svc.label.slice(1)} →
             </Link>

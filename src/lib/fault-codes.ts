@@ -22,6 +22,7 @@ export type DriveBrand = {
   short?: string; // short name for page titles when the full name is too long (e.g. "Mitsubishi FX")
   intro: string;
   codes: FaultCode[];
+  source?: string;   // the maker manual the code numbers and names were read from (only set where that was done), shown on the pages
   repairAs?: string; // a series page of a brand already listed (e.g. "siemens-g120" → "siemens"): repair links use that brand, no repair page of its own
 };
 

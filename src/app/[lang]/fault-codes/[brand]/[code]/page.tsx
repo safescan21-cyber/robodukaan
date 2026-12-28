@@ -64,6 +64,15 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
   const { t } = await getT();
   const url = `${SITE}/fault-codes/${b.slug}/${codeSlug(c)}`;
   const word = b.kind === "servo" || b.kind === "cnc" ? "alarm" : "error";
+  // One-paragraph answer at the top: meaning, the most common cause, the first check and whether it is a board fault.
+  const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x); // keeps "DC", "IGBT", "PLC"
+  const cause = lower(c.causes[0]).replace(/\.$/, "");
+  const quick = [
+    `${c.code} on ${/^[AEIOU]/i.test(b.brand) ? "an" : "a"} ${b.brand} ${kindLabel(b)} means ${lower(c.name).replace(/\.$/, "")}.`,
+    cause.toLowerCase() !== c.name.toLowerCase().replace(/\.$/, "") ? `The most common cause is ${cause}.` : "",
+    `First, ${lower(c.check[0]).replace(/\.$/, "")}.`,
+    c.board ? "If it comes back after the checks, the fault is usually on the board and needs repair." : "It is usually cleared with checks and settings, without new parts.",
+  ].filter(Boolean).join(" ");
   const idx = b.codes.indexOf(c);
   const related = [...b.codes.slice(idx + 1), ...b.codes.slice(0, idx)].slice(0, 8);
   // Same problem on other brands (by the first important word of the name, e.g. "overcurrent", "earth").
@@ -89,7 +98,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
         "@context": "https://schema.org", "@type": "FAQPage",
         mainEntity: [
           { "@type": "Question", name: `What does ${b.brand} ${word} ${c.code} mean?`,
-            acceptedAnswer: { "@type": "Answer", text: `${c.code} on a ${b.brand} ${kindLabel(b)} means: ${c.name}.` } },
+            acceptedAnswer: { "@type": "Answer", text: quick } },
           { "@type": "Question", name: `What causes ${b.brand} ${c.code}?`,
             acceptedAnswer: { "@type": "Answer", text: c.causes.join(". ") + "." } },
           { "@type": "Question", name: `How to fix ${b.brand} ${c.code}?`,
@@ -113,7 +122,12 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
         </div>
       </header>
 
-      <section className="mt-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      <section aria-labelledby="quick-answer" className="mt-6 rounded-xl border-s-4 border-accent-500 bg-accent-50 p-5 ring-1 ring-accent-500/30">
+        <h2 id="quick-answer" className="text-sm font-bold uppercase tracking-wide text-accent-700">Quick answer</h2>
+        <p className="mt-1 text-slate-800">{quick}</p>
+      </section>
+
+      <section className="mt-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="text-lg font-bold">What {c.code} means</h2>
         <p className="mt-2 text-slate-700">
           {b.kind === "plc" || b.kind === "comm" || b.kind === "cnc" ? (
@@ -141,6 +155,7 @@ async function FaultCode({ params }: Pick<PageProps<"/[lang]/fault-codes/[brand]
 
       <FaultCta brand={b} code={c} />
       <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">⚠️ {t("fault.note")}</p>
+      {b.source ? <p className="mt-2 text-xs text-slate-500">Code number and name as listed in: {b.source}. Causes and checks are general guidance – confirm with the manual for your exact model.</p> : null}
 
       <ExpertBox path={`/fault-codes/${b.slug}/${codeSlug(c)}`} className="mt-6" />
       {sameOther.length ? (

@@ -297,6 +297,7 @@ const cncAxis = [
 export const MORE_BRANDS_2: DriveBrand[] = [
   {
     slug: "veichi",
+    source: "Veichi AC10 series inverter manual, fault code list",
     brand: "Veichi",
     series: "AC10 series (other Veichi drives such as AC70 use similar E. codes)",
     intro: "Veichi drives show faults as E. followed by a short name – E.OC1, E.OU2, E.LU – and warnings as A. codes. They are common on Indian textile, spinning and packaging machines, but the manual is the only place most of these codes are explained. Here they are in plain words.",
@@ -464,6 +465,7 @@ const mitDrive = ["Read the full alarm line: it shows the axis and the drive uni
 export const MORE_BRANDS_3: DriveBrand[] = [
   {
     slug: "fanuc-cnc",
+    source: "Fanuc 0i-D maintenance manual (B-64305EN), alarm list",
     short: "Fanuc CNC",
     brand: "Fanuc CNC",
     kind: "cnc",
@@ -491,6 +493,7 @@ export const MORE_BRANDS_3: DriveBrand[] = [
   },
   {
     slug: "mitsubishi-cnc",
+    source: "Mitsubishi CNC 700 / 70 series handbook",
     short: "Mitsubishi CNC",
     brand: "Mitsubishi CNC",
     kind: "cnc",
@@ -541,6 +544,7 @@ const rxSafety = ["Check the safety wiring (door switches, enable inputs, safety
 export const MORE_BRANDS_4: DriveBrand[] = [
   {
     slug: "weg",
+    source: "WEG CFW500 programming manual, faults and alarms",
     brand: "WEG",
     series: "CFW500 (CFW100, CFW300 and CFW-11 use many of the same F / A numbers)",
     intro: "WEG drives show faults as F followed by a number (F0021, F0070) and alarms as A (A0046). The drive trips on a fault and only warns on an alarm. The numbers are the same across most WEG drive families, so this list helps on CFW100, CFW300 and CFW-11 too.",
@@ -572,6 +576,7 @@ export const MORE_BRANDS_4: DriveBrand[] = [
   },
   {
     slug: "control-techniques",
+    source: "Unidrive SP user guide, trip diagnosis",
     short: "Unidrive",
     brand: "Control Techniques",
     series: "Unidrive SP (Emerson / Nidec); many trips are shared with Unidrive M and Commander",
@@ -612,6 +617,7 @@ export const MORE_BRANDS_4: DriveBrand[] = [
   },
   {
     slug: "rexroth-servo",
+    source: "Rexroth IndraDrive troubleshooting guide, diagnostic messages",
     brand: "Bosch Rexroth IndraDrive",
     short: "IndraDrive",
     kind: "servo",

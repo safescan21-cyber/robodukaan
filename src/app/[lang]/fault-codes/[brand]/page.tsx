@@ -104,6 +104,7 @@ async function BrandFaults({ params }: Pick<PageProps<"/[lang]/fault-codes/[bran
         ))}
       </div>
 
+      {b.source ? <p className="mt-4 text-xs text-slate-500">Code numbers and names as listed in: {b.source}.</p> : null}
       <ExpertBox path={`/fault-codes/${b.slug}`} className="mt-6" />
       <p className="mt-6 rounded bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">⚠️ {t("fault.note")}</p>
       <p className="mt-4 text-sm">📘 {t("nav.repairGuides")}:{" "}
