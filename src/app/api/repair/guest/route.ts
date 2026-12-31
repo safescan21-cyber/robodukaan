@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { emailConfigured, isPlainEmail, sendRepairReceivedEmails } from "@/lib/email";
-import { checkEmailCode, emailCodeReady, normalEmail } from "@/lib/email-code";
+import { emailConfigured, sendRepairReceivedEmails } from "@/lib/email";
 import { clientIp } from "@/lib/client-ip";
 import type { RepairRequest } from "@/lib/types";
 
@@ -8,8 +7,6 @@ import type { RepairRequest } from "@/lib/types";
 // The photos are already uploaded to pcb-repairs/guest/…; the database function request_repair_guest()
 // checks every field and the photos and limits requests per mobile number. This adds a per-visitor limit
 // and sends the "request received" emails.
-// Visitors must also prove they own the email address: the form emails them a 6-digit code first
-// (api/email-code), and the code is checked again here before anything is saved.
 const hits = new Map<string, number[]>();
 function allowed(ip: string) {
   const now = Date.now();
@@ -33,13 +30,6 @@ export async function POST(request: Request) {
   if (!/^[6-9]\d{9}$/.test(mobile)) return Response.json({ error: "Please enter a valid 10-digit mobile number" }, { status: 400 });
   const photos = Array.isArray(b.photos) ? b.photos.filter((p): p is string => typeof p === "string").slice(0, 8) : [];
   if (photos.length === 0) return Response.json({ error: "Please add at least one photo of the board" }, { status: 400 });
-  const email = typeof b.email === "string" ? normalEmail(b.email).slice(0, 200) : "";
-  if (!isPlainEmail(email)) return Response.json({ error: "Please enter your email address – we send a code to it" }, { status: 400 });
-  // Skipped only if this server can't send email at all, so repair requests still reach the shop.
-  if (emailConfigured() && emailCodeReady()) {
-    const check = checkEmailCode(email, b.email_token, b.email_code);
-    if (!check.ok) return Response.json({ error: check.error }, { status: 400 });
-  }
   if (!allowed(clientIp(request.headers))) {
     return Response.json({ error: "Too many requests – please email us instead." }, { status: 429 });
   }
@@ -47,7 +37,7 @@ export async function POST(request: Request) {
   const input = {
     name: str(b.name, 100),
     phone: mobile,
-    email,
+    email: str(b.email, 200),
     board_type: str(b.board_type, 100),
     device: str(b.device, 200),
     problem: str(b.problem, 3000),

@@ -7,6 +7,7 @@ import { DRIVE_BRANDS, codeSlug } from "@/lib/fault-codes";
 import { FaultSearch } from "@/components/FaultSearch";
 import { FaultBrowser } from "@/components/FaultBrowser";
 import { STORE } from "@/lib/constants";
+import { waHref } from "@/components/ContactNumber";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { pageSeoMeta } from "@/lib/page-seo";
 
@@ -93,7 +94,7 @@ export default async function FaultCodesPage() {
             <p className="mt-2 text-emerald-50">Send us the code, the make and model, and a photo of the board. Our technicians tell you what&apos;s wrong and repair it at component level – with a tested, warrantied board back to you.</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/pcb-repair#repair-form" className="rounded-lg bg-white px-5 py-2.5 font-bold text-emerald-900 hover:bg-emerald-50">Get a free repair quote</Link>
-              {STORE.whatsapp ? <a href={`https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent("Hi, my machine shows fault code: ")}`} target="_blank" rel="noopener" className="rounded-lg bg-[#25D366] px-5 py-2.5 font-bold text-white hover:brightness-95">WhatsApp us</a> : null}
+              {STORE.whatsapp ? <a href={waHref("My machine shows fault code: ")} className="rounded-lg bg-[#25D366] px-5 py-2.5 font-bold text-white hover:brightness-95">WhatsApp us</a> : null}
               <Link href="/electrical-faults" className="rounded-lg px-5 py-2.5 font-semibold text-white ring-1 ring-white/40 hover:bg-white/10">Electrical fault guides</Link>
             </div>
           </div>

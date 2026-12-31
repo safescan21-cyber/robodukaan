@@ -13,6 +13,7 @@ export function ClickTracker() {
       const href = a.getAttribute("href") ?? "";
       const where = location.pathname;
       if (href.startsWith("tel:")) track("call_click", { link_url: href, page_path: where });
+      else if (href.startsWith("mailto:")) track("email_click", { page_path: where });
       else if (/^https?:\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\//.test(href)) track("whatsapp_click", { page_path: where });
     };
     document.addEventListener("click", onClick, { capture: true });

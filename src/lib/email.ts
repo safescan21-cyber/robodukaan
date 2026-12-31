@@ -283,20 +283,6 @@ function repairButton(r: RepairRequest) {
     : { label: "Track your repair", href: `${SITE}/track?repair=${encodeURIComponent(r.request_number)}` };
 }
 
-// The 6-digit code that proves the visitor owns this email address (PCB repair form).
-export async function sendEmailCode(to: string, code: string, minutes: number) {
-  return send(
-    to,
-    `${code} is your PCBDukaan code`,
-    layout(
-      "Your email code",
-      `<p>Enter this code on pcbdukaan.com to confirm your email address:</p>
-<p style="margin:16px 0;font-size:30px;font-weight:800;letter-spacing:6px">${esc(code)}</p>
-<p style="font-size:14px;color:#475569">The code works for ${minutes} minutes. If you didn’t ask for it, you can ignore this email.</p>`,
-    ),
-  );
-}
-
 export async function sendRepairReceivedEmails(r: RepairRequest) {
   const results: boolean[] = [];
   if (r.email) {
