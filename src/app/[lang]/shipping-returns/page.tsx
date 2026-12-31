@@ -23,9 +23,18 @@ export default async function ShippingReturnsPage() {
         <li>{t("ship.r1")}</li>
         <li>{t("ship.r2")}</li>
         <li>{t("ship.r3")}</li>
+        <li>{t("ship.r0")}</li>
+      </ul>
+      <h2>{t("ship.refundTitle")}</h2>
+      <ul>
+        <li>{t("ship.f1")}</li>
+        <li>{t("ship.f2")}</li>
+        <li>{t("ship.f3")}</li>
+        <li>{t("ship.f4")}</li>
+        <li>{t("ship.f5")}</li>
       </ul>
       <h2>{t("ship.cancelTitle")}</h2>
-      <p>{t("ship.cancel")}</p>
+      <p>{t("ship.cancel")} {t("ship.cancelRefund")}</p>
     </InfoPage>
   );
 }

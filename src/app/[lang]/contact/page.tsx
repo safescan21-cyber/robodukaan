@@ -5,6 +5,7 @@ import { STORE } from "@/lib/constants";
 import { PhoneIcon, WhatsAppIcon, waHref } from "@/components/ContactNumber";
 import { mailHref } from "@/lib/mail-link";
 import { getT, alternatesFor } from "@/i18n/server";
+import { getCompany } from "@/lib/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const { t } = await getT();
+  const [{ t }, company] = await Promise.all([getT(), getCompany()]);
   const tel = STORE.phone.replace(/\s/g, "");
   return (
     <InfoPage title={t("nav.contact")}>
@@ -27,6 +28,13 @@ export default async function ContactPage() {
         <Link href="/pcb-repair#repair-form" className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">🔧</p><p className="font-semibold">{t("contact.repair")}</p><p>{t("contact.repairText")}</p></Link>
         <Link href="/bulk-quote" className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200 hover:ring-brand-600"><p className="text-2xl">💼</p><p className="font-semibold">{t("contact.quote")}</p><p>{t("contact.quoteText")}</p></Link>
       </div>
+      {company.address && (
+        <div className="rounded-md bg-slate-50 p-4 ring-1 ring-slate-200">
+          <p className="text-2xl">📍</p>
+          <p className="font-semibold">{t("contact.address")}</p>
+          <p className="whitespace-pre-line">{company.companyName}{"\n"}{company.address}</p>
+        </div>
+      )}
       <p>{t("contact.hours")}</p>
     </InfoPage>
   );

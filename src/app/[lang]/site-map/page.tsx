@@ -44,6 +44,7 @@ const HELP = [
   ["/about", "nav.about"],
   ["/contact", "nav.contact"],
   ["/shipping-returns", "nav.shipping"],
+  ["/terms", "nav.terms"],
   ["/privacy", "nav.privacy"],
 ];
 

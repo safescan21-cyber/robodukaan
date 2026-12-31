@@ -1,5 +1,5 @@
 import Link from "@/i18n/client";
-import { getBusinessLinks, getShopCategories, getCncSettings, hasCaseStudies } from "@/lib/data";
+import { getBusinessLinks, getShopCategories, getCncSettings, hasCaseStudies, getCompany } from "@/lib/data";
 import { BUSINESS_SITES } from "@/lib/business-links";
 import { JsonLd } from "./JsonLd";
 import { siteSections } from "@/lib/site-sections";
@@ -10,7 +10,7 @@ import { VisitorCounter } from "./VisitorCounter";
 import { getT } from "@/i18n/server";
 
 export async function Footer() {
-  const [categories, links, cnc, showCaseStudies] = await Promise.all([getShopCategories(), getBusinessLinks(), getCncSettings(), hasCaseStudies()]);
+  const [categories, links, cnc, showCaseStudies, company] = await Promise.all([getShopCategories(), getBusinessLinks(), getCncSettings(), hasCaseStudies(), getCompany()]);
   const { t } = await getT();
   const profiles = BUSINESS_SITES.filter((x) => links[x.key]).map((x) => ({ label: x.label, href: links[x.key]! }));
   const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
@@ -43,6 +43,8 @@ export async function Footer() {
           </p>
           {(STORE.phone || STORE.whatsapp) && <p className="mt-4 text-sm text-white"><ContactNumber /></p>}
           <p className="mt-4 text-sm">✉️ <a href={`mailto:${STORE.email}`} className="hover:text-white">{STORE.email}</a></p>
+          {/* Business address from Admin → Company details (Google Merchant Center asks for it on the site). */}
+          {company.address && <p className="mt-4 whitespace-pre-line text-sm">📍 {company.companyName}{"\n"}{company.address}</p>}
         </div>
         <div>
           <p className="font-semibold uppercase tracking-wide text-white">{t("footer.categories")}</p>
@@ -75,6 +77,7 @@ export async function Footer() {
             <li><Link href="/about" className="hover:text-white">{t("nav.about")}</Link></li>
             <li><Link href="/careers" className="hover:text-white">{t("nav.careers")}</Link></li>
             <li><Link href="/shipping-returns" className="hover:text-white">{t("nav.shipping")}</Link></li>
+            <li><Link href="/terms" className="hover:text-white">{t("nav.terms")}</Link></li>
             <li><Link href="/privacy" className="hover:text-white">{t("nav.privacy")}</Link></li>
             <li><Link href="/site-map" className="hover:text-white">{t("nav.sitemap")}</Link></li>
           </ul>
