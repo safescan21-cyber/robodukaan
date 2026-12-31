@@ -7,7 +7,7 @@
 #     "stale while updating", so 2000 visitors cost about one page build per minute
 #   - connections to the website process are reused (keepalive); more connections allowed in total
 set -uo pipefail
-VERSION=5
+VERSION=6
 MARK=/etc/robodukaan/performance.version
 SITE=/etc/nginx/sites-available/robodukaan
 [ "$(id -u)" -eq 0 ] || { echo "Please run as root."; exit 1; }
@@ -113,9 +113,10 @@ location ~* ^/(favicon\.(ico|svg)|icon-[0-9]+\.png|apple-touch-icon\.png|logo[a-
     access_log off;
 }
 # APIs: never cached (logins, orders, payments, chat streaming).
-# Sitemap and robots.txt: ~2,200 links built from the database – kept for an hour and refreshed in the
-# background, so Google and the monitor always get an instant answer (it took up to 8 s when built per visit).
-location ~ ^/(sitemap\.xml|robots\.txt)$ {
+# Sitemap, robots.txt and the Google Merchant feed: built from the database – kept for an hour and refreshed
+# in the background, so Google and the monitor always get an instant answer (it took up to 8 s when built per
+# visit). The feed was added in version 6: under "location /" it kept an old copy for hours after an update.
+location ~ ^/(sitemap\.xml|robots\.txt|google-merchant-feed\.xml)$ {
     proxy_pass http://pcbdukaan_app;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
