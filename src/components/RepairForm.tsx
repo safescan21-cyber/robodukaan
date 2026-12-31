@@ -2,7 +2,7 @@
 
 import { track } from "@/lib/analytics";
 import Link from "@/i18n/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 import { postAsUser } from "@/lib/api-client";
 import { BOARD_TYPES } from "@/lib/constants";
@@ -17,6 +17,7 @@ const REPLACEMENT_CATEGORY: Record<number, string> = {
 
 const MAX_PHOTOS = 8;
 const MAX_MB = 10;
+const lower = (v: string) => v.trim().toLowerCase();
 const field = "mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
 
 export function RepairForm() {
@@ -30,6 +31,42 @@ export function RepairForm() {
   const [done, setDone] = useState<string | null>(null);
   const [doneBoard, setDoneBoard] = useState(-1);
   const [doneAsGuest, setDoneAsGuest] = useState(false);
+  // Email code check: visitors (and customers who type a different address) confirm the email is theirs
+  // with a 6-digit code before the request goes out (api/email-code).
+  const emailRef = useRef<HTMLInputElement>(null);
+  const [codeToken, setCodeToken] = useState<string | null>(null);
+  const [codeEmail, setCodeEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [codeOk, setCodeOk] = useState(false);
+  const [codeInfo, setCodeInfo] = useState<string | null>(null);
+
+  const needsCode = (email: string) => !user || (email !== "" && lower(email) !== lower(user.email ?? ""));
+
+  async function sendCode(email: string) {
+    setProgress(t("repair.codeSending"));
+    const res = await fetch("/api/email-code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send", email }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.token) throw new Error(json.error || t("common.error"));
+    setCodeToken(json.token);
+    setCodeEmail(lower(email));
+    setCode("");
+    setCodeOk(false);
+    setCodeInfo(t("repair.codeSent", { email: lower(email) }));
+  }
+
+  async function resendCode() {
+    const email = emailRef.current?.value.trim() ?? "";
+    if (!email) return setError(t("repair.codeNeedEmail"));
+    setBusy(true);
+    setError(null);
+    try { await sendCode(email); } catch (err) { setError(err instanceof Error ? err.message : t("common.error")); }
+    setBusy(false);
+    setProgress(null);
+  }
 
   useEffect(() => {
     const urls = files.map((f) => URL.createObjectURL(f));
@@ -53,8 +90,38 @@ export function RepairForm() {
     e.preventDefault();
     if (files.length === 0) return setError(t("repair.needPhoto"));
     const f = new FormData(e.currentTarget);
+    const email = String(f.get("email") ?? "").trim();
     setBusy(true);
     setError(null);
+    if (needsCode(email)) {
+      try {
+        if (!email) throw new Error(t("repair.codeNeedEmail"));
+        // Step 1: email a code. Step 2: check the code the visitor typed. Only then upload and send.
+        if (!codeToken || codeEmail !== lower(email)) {
+          await sendCode(email);
+          setBusy(false);
+          setProgress(null);
+          return;
+        }
+        if (!codeOk) {
+          if (code.replace(/\D/g, "").length !== 6) throw new Error(t("repair.codeNeeded"));
+          setProgress(t("repair.codeChecking"));
+          const res = await fetch("/api/email-code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "verify", email, token: codeToken, code }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.ok) throw new Error(json.error || t("common.error"));
+          setCodeOk(true);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("common.error"));
+        setBusy(false);
+        setProgress(null);
+        return;
+      }
+    }
     const supabase = getSupabase();
     const paths: string[] = [];
     // Logged-in customers upload into their own folder; visitors without an account into guest/
@@ -78,7 +145,9 @@ export function RepairForm() {
           body: JSON.stringify({
             name: String(f.get("name")).trim(),
             phone: String(f.get("phone")).trim(),
-            email: String(f.get("email")).trim(),
+            email,
+            email_token: codeToken,
+            email_code: code,
             board_type: String(f.get("board_type")),
             device: String(f.get("device")).trim(),
             problem: String(f.get("problem")).trim(),
@@ -90,7 +159,11 @@ export function RepairForm() {
         });
         const json = await res.json().catch(() => ({}));
         // On failure the guest's uploads stay in the private guest/ folder (guests can't delete files).
-        if (!res.ok || !json.request_number) throw new Error(json.error || t("common.error"));
+        if (!res.ok || !json.request_number) {
+          // Ask for the code again next time (it may have expired while the photos uploaded).
+          setCodeOk(false);
+          throw new Error(json.error || t("common.error"));
+        }
         setDoneBoard(BOARD_TYPES.indexOf(String(f.get("board_type"))));
         setDoneAsGuest(true);
         setDone(json.request_number);
@@ -105,7 +178,7 @@ export function RepairForm() {
           user_id: user.id,
           name: String(f.get("name")).trim(),
           phone: String(f.get("phone")).trim(),
-          email: String(f.get("email")).trim() || null,
+          email: email || null,
           board_type: String(f.get("board_type")),
           device: String(f.get("device")).trim() || null,
           problem: String(f.get("problem")).trim(),
@@ -151,7 +224,7 @@ export function RepairForm() {
           {doneAsGuest
             ? <Link href={`/track?repair=${encodeURIComponent(done)}`} className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("repair.trackThis")}</Link>
             : <Link href="/account/repairs" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-700">{t("repair.trackMine")}</Link>}
-          <button onClick={() => { setDone(null); setFiles([]); }} className="rounded-md px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-600 hover:bg-brand-50">{t("repair.another")}</button>
+          <button onClick={() => { setDone(null); setFiles([]); setCodeOk(false); setCodeToken(null); setCodeInfo(null); setCode(""); }} className="rounded-md px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-600 hover:bg-brand-50">{t("repair.another")}</button>
         </div>
       </div>
     );
@@ -168,7 +241,11 @@ export function RepairForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">{t("form.yourName")} *<input name="name" required minLength={2} defaultValue={profile?.full_name ?? ""} className={field} /></label>
         <label className="text-sm font-medium">{t("form.mobileWhatsapp")} *<input name="phone" required type="tel" pattern="(\+?91)?[6-9][0-9]{9}" defaultValue={profile?.phone ?? ""} className={field} /></label>
-        <label className="text-sm font-medium sm:col-span-2">{t("repair.emailForQuote")}<input name="email" type="email" defaultValue={user?.email ?? ""} className={field} /></label>
+        <label className="text-sm font-medium sm:col-span-2">{t("repair.emailForQuote")}{user ? "" : " *"}
+          <input ref={emailRef} name="email" type="email" required={!user} defaultValue={user?.email ?? ""} className={field}
+            onChange={(e) => { if (codeToken && lower(e.target.value) !== codeEmail) { setCodeToken(null); setCodeOk(false); setCodeInfo(null); } }} />
+          {!user && <span className="mt-1 block text-xs font-normal text-slate-500">{t("repair.codeNote")}</span>}
+        </label>
         <label className="text-sm font-medium">{t("repair.boardType")} *
           <select name="board_type" required defaultValue="" className={field}>
             <option value="" disabled>{t("common.select")}</option>
@@ -212,9 +289,22 @@ export function RepairForm() {
         </label>
       </div>
 
+      {codeToken && !codeOk && (
+        <div className="space-y-2 rounded-md bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
+          {codeInfo && <p role="status">{codeInfo}</p>}
+          <label className="block font-medium">{t("repair.codeLabel")}
+            <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="123456"
+              className={`${field} max-w-[10rem] font-mono text-lg tracking-[0.3em]`} />
+          </label>
+          <p className="text-xs text-sky-800">
+            {t("repair.codeSpam")}{" "}
+            <button type="button" onClick={resendCode} disabled={busy} className="font-semibold underline disabled:opacity-60">{t("repair.codeResend")}</button>
+          </p>
+        </div>
+      )}
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
       <button disabled={busy} className="w-full rounded-md bg-accent-500 px-4 py-3 font-bold uppercase tracking-wide text-white hover:bg-accent-600 disabled:opacity-60 sm:w-auto sm:px-10">
-        {busy ? progress ?? t("common.sending") : t("repair.send")}
+        {busy ? progress ?? t("common.sending") : codeToken && !codeOk ? t("repair.codeConfirm") : t("repair.send")}
       </button>
       <p className="text-xs text-slate-500">{t("repair.freeNote")}</p>
     </form>

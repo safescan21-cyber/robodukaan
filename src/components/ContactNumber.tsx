@@ -1,4 +1,5 @@
 import { STORE } from "@/lib/constants";
+import { mailHref } from "@/lib/mail-link";
 
 // WhatsApp logo and phone icon, shared by every place that shows the shop's number.
 // blink: the logo pulses (stops for visitors who turn off animations in their device settings).
@@ -18,11 +19,20 @@ export function PhoneIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+export function MailIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 6-10 7L2 6" />
+    </svg>
+  );
+}
+
 export const telHref = () => `tel:${STORE.phone.replace(/[^\d+]/g, "")}`;
 export const waHref = (text?: string) => `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 // The shop's number with the green WhatsApp logo attached: logo + number open the WhatsApp chat,
-// the phone icon beside it calls. Hidden when STORE.phone / STORE.whatsapp in lib/constants.ts are empty.
+// the phone icon beside it calls, the mail icon opens an email to the shop. Hidden when STORE.phone / STORE.whatsapp in lib/constants.ts are empty.
 export function ContactNumber({ className = "", iconClass = "h-4 w-4" }: { className?: string; iconClass?: string }) {
   if (!STORE.phone && !STORE.whatsapp) return null;
   const shown = STORE.phone || `+${STORE.whatsapp}`;
@@ -39,6 +49,11 @@ export function ContactNumber({ className = "", iconClass = "h-4 w-4" }: { class
       {STORE.phone && (
         <a href={telHref()} title={`Call ${STORE.phone}`} aria-label={`Call ${STORE.phone}`} className="inline-flex items-center justify-center rounded-full p-1 hover:bg-white/10">
           <PhoneIcon className={iconClass} />
+        </a>
+      )}
+      {STORE.email && (
+        <a href={mailHref()} title={`Email ${STORE.email}`} aria-label={`Email ${STORE.email}`} className="inline-flex items-center justify-center rounded-full p-1 hover:bg-white/10">
+          <MailIcon className={iconClass} />
         </a>
       )}
     </span>

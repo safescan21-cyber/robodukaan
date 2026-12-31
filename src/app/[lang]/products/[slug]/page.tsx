@@ -25,6 +25,7 @@ import { DeliveryCheck } from "@/components/DeliveryCheck";
 import { StockAlert } from "@/components/StockAlert";
 import { RecentlyViewed, RecordView } from "@/components/RecentlyViewed";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { EmailButton } from "@/components/EmailButton";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getT, alternatesFor } from "@/i18n/server";
 import { Stars } from "@/components/Stars";
@@ -347,6 +348,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
             )}
             {!por && <QuoteForm productId={product.id} productName={product.name} />}
             <WhatsAppButton text={`${t("whatsapp.productMsg")} ${product.name} (${product.sku}) ${SITE}/products/${product.slug}`} />
+            <EmailButton subject={`Enquiry: ${product.name} (${product.sku})`} extra={`${SITE}/products/${product.slug}`} />
             <WhatsAppButton share text={`${product.name} – ${por ? t("price.onRequest") : formatINR(priceWithGst)} ${SITE}/products/${product.slug}`} />
           </div>
 
