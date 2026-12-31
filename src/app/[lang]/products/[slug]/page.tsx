@@ -346,7 +346,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
               </div>
             )}
             {!por && <QuoteForm productId={product.id} productName={product.name} />}
-            <WhatsAppButton text={`${t("whatsapp.productMsg")} ${product.name} (${product.sku}) ${SITE}/products/${product.slug}`} />
+            <WhatsAppButton subject={`Enquiry: ${product.name} (${product.sku})`} text={`${t("whatsapp.productMsg")} ${product.name} (${product.sku}) ${SITE}/products/${product.slug}`} />
             <WhatsAppButton share text={`${product.name} – ${por ? t("price.onRequest") : formatINR(priceWithGst)} ${SITE}/products/${product.slug}`} />
           </div>
 

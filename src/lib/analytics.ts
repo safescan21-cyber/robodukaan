@@ -1,7 +1,7 @@
 // Conversion events for Google Analytics 4 (SEO guide §3 "GA4 conversion tracking"). They go into the Google Tag
 // Manager dataLayer (container GTM-PCJQXXCQ); GTM sends them to GA4 (G-FCSCRMWEBM) once a "GA4 Event" tag with a
 // Custom Event trigger for these names is published. Never throws; does nothing on the server or in admin pages.
-export type TrackEvent = "repair_form_submit" | "whatsapp_click" | "call_click" | "add_to_cart" | "request_price_submit" | "quote_request_submit";
+export type TrackEvent = "repair_form_submit" | "whatsapp_click" | "email_click" | "call_click" | "add_to_cart" | "request_price_submit" | "quote_request_submit";
 
 type DL = { dataLayer?: Record<string, unknown>[] };
 
