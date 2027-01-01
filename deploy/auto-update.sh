@@ -107,6 +107,17 @@ if build "$latest" && swap_in "$latest"; then
   systemctl restart robodukaan
   rm -f "$FAILED_FILE"
   log "Updated to ${latest:0:7} and restarted"
+  # nginx keeps copies of pages for fast answers (deploy/ensure-performance.sh). After an update those copies
+  # still show the old version – new footer, policy pages, feed – sometimes for days. Once the new website
+  # answers, remove the copies so visitors and Google see this update at once; nginx refills them on the next visit.
+  if [ -d /var/cache/nginx/pcbdukaan ]; then
+    for _ in $(seq 1 30); do
+      [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve pcbdukaan.com:443:127.0.0.1 'https://pcbdukaan.com/api/search?q=relay' || true)" = 200 ] && break
+      sleep 5
+    done
+    find /var/cache/nginx/pcbdukaan -type f -delete 2>/dev/null || true
+    log "Cleared nginx page copies after the update"
+  fi
   # Tell Bing & other IndexNow search engines about the new pages (in the background, never blocks).
   [ -f "$APP_DIR/deploy/indexnow-new-pages.mjs" ] && (as_app "node deploy/indexnow-new-pages.mjs" >> "$LOG" 2>&1 &) || true
 else
