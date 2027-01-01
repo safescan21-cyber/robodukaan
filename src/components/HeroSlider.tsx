@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/types";
 import { useI18n } from "@/i18n/client";
 import { heroPhoto } from "@/lib/hero-photos";
+import { wikimediaSrcSet } from "@/lib/wikimedia-srcset";
 
 // Colour of the shade over the photo (left side, behind the text): the banner's theme from Admin → Banners.
 const TINTS: Record<Banner["theme"], string> = {
@@ -17,6 +18,9 @@ const TINTS: Record<Banner["theme"], string> = {
 export function HeroSlider({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Slides whose photo or video may load: the first at once, then each slide as it comes up plus the one
+  // after it, so the next photo is ready in time. Before, all slides downloaded on page load (slow on phones).
+  const [loaded, setLoaded] = useState<Set<number>>(() => new Set([0]));
   const { t } = useI18n();
   const count = banners.length;
 
@@ -25,6 +29,13 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
     const t = setInterval(() => setIndex((i) => (i + 1) % count), 5000);
     return () => clearInterval(t);
   }, [count, paused]);
+
+  useEffect(() => {
+    if (count < 2) return;
+    const next = (index + 1) % count;
+    const t = setTimeout(() => setLoaded((s) => (s.has(index) && s.has(next) ? s : new Set([...s, index, next]))), index === 0 ? 2500 : 0);
+    return () => clearTimeout(t);
+  }, [index, count]);
 
   if (count === 0) return null;
   const go = (n: number) => setIndex((n + count) % count);
@@ -42,7 +53,7 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
           className={`absolute inset-0 transition-opacity duration-700 ${i === index ? "opacity-100" : "pointer-events-none opacity-0"}`}
           aria-hidden={i !== index}
         >
-          {b.video_url ? (
+          {!loaded.has(i) && i !== index ? null : b.video_url ? (
             <video
               src={b.video_url}
               poster={b.image_url ?? undefined}
@@ -59,6 +70,8 @@ export function HeroSlider({ banners }: { banners: Banner[] }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={b.image_url || heroPhoto(b, i).url}
+              srcSet={b.image_url ? undefined : wikimediaSrcSet(heroPhoto(b, i).url)}
+              sizes="(min-width: 1024px) 900px, 100vw"
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
               fetchPriority={i === 0 ? "high" : "auto"}

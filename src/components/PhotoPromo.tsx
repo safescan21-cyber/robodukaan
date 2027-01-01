@@ -1,5 +1,6 @@
 import Link from "@/i18n/client";
 import type { ReactNode } from "react";
+import { wikimediaSrcSet } from "@/lib/wikimedia-srcset";
 
 // A promo card with a real photo behind it: the photo zooms gently on hover, a coloured shade from the
 // left keeps the text readable. Photos are freely licensed (Wikimedia Commons); ones that ask for credit
@@ -30,6 +31,8 @@ export function PhotoPromo({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.url}
+        srcSet={wikimediaSrcSet(photo.url)}
+        sizes="(min-width: 640px) 50vw, 100vw"
         alt=""
         loading="lazy"
         decoding="async"

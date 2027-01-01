@@ -18,6 +18,14 @@ export const LOCALE_TAGS: Record<Locale, string> = {
   en: "en-IN", hi: "hi-IN", ur: "ur", fr: "fr", ko: "ko", ja: "ja", zh: "zh-Hans",
 };
 
+// Languages offered to search engines. The other languages stay on the site for visitors but carry
+// "noindex" and are left out of hreflang/sitemap/IndexNow: their product text is still English, so
+// Google would see near-identical copies of every page and spread its crawling thin.
+export const SEARCH_LOCALES: Locale[] = ["en", "hi"];
+export function isSearchLocale(l: Locale) {
+  return SEARCH_LOCALES.includes(l);
+}
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (LOCALES as readonly string[]).includes(value);
 }
@@ -44,7 +52,7 @@ export function stripLocale(path: string) {
 // hreflang alternates for a page's English path.
 export function languageAlternates(path: string) {
   const languages: Record<string, string> = {};
-  for (const l of LOCALES) languages[LOCALE_TAGS[l]] = localizePath(path, l);
+  for (const l of SEARCH_LOCALES) languages[LOCALE_TAGS[l]] = localizePath(path, l);
   languages["x-default"] = path;
   return languages;
 }
