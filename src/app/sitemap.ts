@@ -22,7 +22,7 @@ function langs(path: string) {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [categories, products, jobs, cases, cnc] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings()]);
-  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course", "/industries"].map((p) => ({
+  const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/terms", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course", "/industries"].map((p) => ({
     url: `${SITE}${p}`,
     changeFrequency: "weekly" as const,
     priority: p === "" ? 1 : p === "/pcb-repair" || p === "/products" ? 0.9 : 0.4,
