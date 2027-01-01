@@ -71,7 +71,7 @@ export default function RepairTermsAdmin() {
         <h2 className="pt-2 font-semibold">Google reviews</h2>
         {text("googleReviewUrl", "Google review link", "https://g.page/r/…/review", "Google Business Profile → “Ask for reviews” → copy the link. It is shown on repair pages and added to the “repaired & returned” and “order delivered” emails.")}
         <div className="grid gap-4 sm:grid-cols-2">
-          {text("googleRating", "Your Google rating", "4.8", "Exactly as Google shows it – leave empty to show only the link.")}
+          {text("googleRating", "Your Google rating", "4.8", "Exactly as Google shows it – leave empty to show only the link. Shown only when the review link above is filled in.")}
           {text("googleReviewCount", "Number of Google reviews", "37")}
         </div>
         <h2 className="pt-2 font-semibold">About your business <span className="text-sm font-normal text-slate-500">– shown in the trust strip on the home and repair pages</span></h2>
