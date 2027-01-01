@@ -16,7 +16,7 @@ import { ChatLoader } from "@/components/ChatLoader";
 import { JsonLd } from "@/components/JsonLd";
 import { SELLER, STORE } from "@/lib/constants";
 import { I18nProvider } from "@/i18n/client";
-import { LOCALES, LOCALE_TAGS, RTL_LOCALES, isLocale } from "@/i18n/config";
+import { LOCALES, LOCALE_TAGS, RTL_LOCALES, isLocale, isSearchLocale } from "@/i18n/config";
 import { getDictionary, getT } from "@/i18n/server";
 import { getSeoSettings } from "@/lib/data";
 import Script from "next/script";
@@ -59,6 +59,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     // Admin → SEO settings → search engine verification: one <meta name="…" content="…"> per row.
     ...(seo.engines.length ? { verification: { other: verificationMeta(seo) } } : {}),
+    // French, Urdu, Korean, Japanese, Chinese: visitors can still use them, search engines skip them (see SEARCH_LOCALES).
+    ...(isSearchLocale(locale) ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -94,7 +96,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
               name: STORE.name,
               alternateName: ["PCB Dukaan", "pcbdukaan.com"],
               url: SITE,
-              inLanguage: ["en-IN", "hi-IN", "ur", "fr", "ko", "ja", "zh-Hans"],
+              inLanguage: ["en-IN", "hi-IN"],
               publisher: { "@id": `${SITE}/#organization` },
             },
           ]}

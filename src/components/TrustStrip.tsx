@@ -11,7 +11,8 @@ export async function TrustStrip({ variant = "shop", className = "" }: { variant
   const [{ t }, x] = await Promise.all([getT(), getRepairExtras()]);
   const year = x.sinceYear ? Number(x.sinceYear) : 0;
   const proof: { icon: string; big: string; small: string; href?: string }[] = [
-    ...(x.googleRating ? [{ icon: "⭐", big: `${x.googleRating}/5`, small: x.googleReviewCount ? t("strip.googleReviews", { n: Number(x.googleReviewCount).toLocaleString("en-IN") }) : t("strip.googleRating"), href: x.googleReviewUrl || undefined }] : []),
+    // The rating shows only with the Google review link, so visitors (and Google Merchant Center) can check it.
+    ...(x.googleRating && x.googleReviewUrl ? [{ icon: "⭐", big: `${x.googleRating}/5`, small: x.googleReviewCount ? t("strip.googleReviews", { n: Number(x.googleReviewCount).toLocaleString("en-IN") }) : t("strip.googleRating"), href: x.googleReviewUrl }] : []),
     ...(x.repairsDone ? [{ icon: "🔧", big: `${Number(x.repairsDone).toLocaleString("en-IN")}+`, small: t("strip.boardsRepaired") }] : []),
     ...(year ? [{ icon: "🏭", big: t("strip.since", { year }), small: t("strip.inBusiness") }] : []),
     ...(x.udyam ? [{ icon: "🇮🇳", big: t("strip.msme"), small: t("strip.udyam") }] : []),

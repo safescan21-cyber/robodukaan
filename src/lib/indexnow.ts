@@ -1,14 +1,14 @@
 import "server-only";
-import { LOCALES, localizePath } from "@/i18n/config";
+import { SEARCH_LOCALES, localizePath } from "@/i18n/config";
 
 // IndexNow (Bing, Yandex, Seznam, Naver …): tell search engines right away that pages changed.
 // The key is public on purpose – it's served at /6ff10b478d894a90e903df17255f438f.txt to prove the site is ours.
 const KEY = "6ff10b478d894a90e903df17255f438f";
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
-// Sends the given paths (e.g. "/products/x") in every language. Never throws.
+// Sends the given paths (e.g. "/products/x") in each search language (SEARCH_LOCALES). Never throws.
 export async function pingIndexNow(paths: string[]) {
-  return submitUrls(paths.flatMap((p) => LOCALES.map((l) => `${SITE}${localizePath(p, l) === "/" ? "" : localizePath(p, l)}`)));
+  return submitUrls(paths.flatMap((p) => SEARCH_LOCALES.map((l) => `${SITE}${localizePath(p, l) === "/" ? "" : localizePath(p, l)}`)));
 }
 
 // Every page in the sitemap, including each language version. Returns how many were sent (0 = failed).
