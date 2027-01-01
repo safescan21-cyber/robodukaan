@@ -1,5 +1,4 @@
 import { STORE } from "@/lib/constants";
-import { MAIL_SUBJECT, mailHref } from "@/lib/mail-link";
 
 // WhatsApp logo and phone icon, shared by every place that shows the shop's number.
 // blink: the logo pulses (stops for visitors who turn off animations in their device settings).
@@ -20,11 +19,9 @@ export function PhoneIcon({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 export const telHref = () => `tel:${STORE.phone.replace(/[^\d+]/g, "")}`;
-// The WhatsApp buttons open an email to the shop instead of a WhatsApp chat (fewer fake enquiries):
-// the customer writes from their own mail app, with name, company, GST number and mobile asked for.
-export const waHref = (text?: string) => mailHref(MAIL_SUBJECT, text);
+export const waHref = (text?: string) => `https://wa.me/${STORE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
-// The shop's number with the green WhatsApp logo attached: logo + number open an email to the shop,
+// The shop's number with the green WhatsApp logo attached: logo + number open the WhatsApp chat,
 // the phone icon beside it calls. Hidden when STORE.phone / STORE.whatsapp in lib/constants.ts are empty.
 export function ContactNumber({ className = "", iconClass = "h-4 w-4" }: { className?: string; iconClass?: string }) {
   if (!STORE.phone && !STORE.whatsapp) return null;
@@ -32,7 +29,7 @@ export function ContactNumber({ className = "", iconClass = "h-4 w-4" }: { class
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       {STORE.whatsapp ? (
-        <a href={waHref()} title={`Email ${STORE.email}`} className="inline-flex items-center gap-1.5 hover:underline">
+        <a href={waHref()} target="_blank" rel="noopener noreferrer" title="Chat on WhatsApp" className="inline-flex items-center gap-1.5 hover:underline">
           <span className="wa-blink inline-flex items-center justify-center rounded-full bg-[#25D366] p-0.5 text-white"><WhatsAppIcon className={iconClass} blink={false} /></span>
           <span dir="ltr">{shown}</span>
         </a>
