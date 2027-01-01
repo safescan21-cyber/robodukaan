@@ -17,7 +17,7 @@ export type Company = {
 
 export const DEFAULT_COMPANY: Company = {
   companyName: SELLER.companyName || "PCBDukaan Pvt Ltd",
-  address: SELLER.address || "Q-93, Shivalik Nagar\nHaridwar, Uttarakhand",
+  address: SELLER.address || "", // set in Admin → Company details; shown on Contact, footer, Terms, invoices
   state: SELLER.state,
   gstin: SELLER.gstin,
   pan: SELLER.pan,
