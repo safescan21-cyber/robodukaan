@@ -10,8 +10,12 @@ import { FREE_SHIPPING_FROM, gstFor, SHIPPING_FEE } from "@/lib/format";
 // • Only active products with a real price (> 0). "Price on request" items (SMC etc.)
 //   and products in categories the admin hid are left out (hidden ones are already blocked by the database).
 // • Prices in India must include tax → price + 18% GST, same as the product page and its JSON-LD.
-// • A product without a photo is still listed: Merchant Center then shows it as "Missing image" so the
-//   admin knows which ones need a photo (Admin → Products); it goes live once a photo is uploaded.
+// • A product without a photo is left out: Google disapproves it anyway ("Missing image"). It joins the feed
+//   on its own once a photo is uploaded (Admin → Products).
+// • The drawn package pictures (/pd-*.jpg) carry a caption ("TO-92 package · Representative image …"), which
+//   Google rejects as a promotional overlay. The feed sends the same drawings without the caption:
+//   public/feed-pd-*.jpg, made from public/pd-*.jpg by cutting off the caption band. The site keeps the captioned ones.
+//   (They sit in public/ itself, not a folder: addresses with a dot skip the /en rewrite in next.config.ts.)
 // • Shipping: free from ₹499 (before GST), otherwise ₹49 + GST – the checkout rule for a single item.
 // • Brand + part number (MPN) are sent when the product has a real brand, so Google can match the part;
 //   placeholder brands ("Various", "Generic" …) are left out and the item is marked identifier_exists=no.
@@ -119,9 +123,16 @@ const money = (n: number) => `${(Math.round(n * 100) / 100).toFixed(2)} INR`;
 
 const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE}${u.startsWith("/") ? "" : "/"}${u}`);
 
+// "/pd-to92.jpg" or "https://pcbdukaan.com/pd-to92.jpg" → the same drawing without its caption.
+const PACKAGE_PICTURE = /^(?:https?:\/\/(?:www\.)?pcbdukaan\.com)?\/(pd-[a-z0-9_]+\.jpg)$/i;
+const feedImage = (u: string) => {
+  const m = u.trim().match(PACKAGE_PICTURE);
+  return m ? `${SITE}/feed-${m[1].toLowerCase()}` : absUrl(u.trim());
+};
+
 function item(p: Row) {
   const price = Number(p.price);
-  const photos = [...new Set([...(p.images ?? []), ...(p.image_url ? [p.image_url] : [])].filter(Boolean))].map(absUrl);
+  const photos = [...new Set([...(p.images ?? []), ...(p.image_url ? [p.image_url] : [])].filter(Boolean))].map(feedImage);
   const title = dedupeWords(plain(p.name)).slice(0, 150);
   const description = (plain(p.description || "") || plain(p.short_description || "") || title).slice(0, 5000);
   const brand = cleanBrand(p.brand || p.manufacturer || "");
@@ -148,7 +159,7 @@ function item(p: Row) {
 }
 
 export async function GET() {
-  const products = (await feedProducts()).filter((p) => p.slug);
+  const products = (await feedProducts()).filter((p) => p.slug && (p.image_url || p.images?.some(Boolean)));
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
 <channel>
