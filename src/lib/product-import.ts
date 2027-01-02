@@ -2,11 +2,13 @@
 // checks every row and turns it into product records. Pure functions – no network – so they are easy to test.
 import { slugify } from "./format";
 import { parseTiers, tiersText } from "./pricing";
+import { normalizeKeywords, SEO_DESCRIPTION_MAX, SEO_TITLE_MAX } from "./product-seo";
 export { tiersText };
 
 export const IMPORT_COLUMNS = [
   "sku", "name", "brand", "category", "price", "mrp", "price_tiers", "stock", "short_description", "description",
   "specs", "equivalents", "hsn_code", "bis_number", "country_of_origin", "manufacturer", "warranty_months", "new_arrival", "ready_to_dispatch", "active", "photos", "documents",
+  "seo_title", "seo_description", "search_keywords",
 ] as const;
 type Column = (typeof IMPORT_COLUMNS)[number];
 
@@ -30,6 +32,10 @@ const ALIASES: Record<string, Column> = {
   ready: "ready_to_dispatch", is_active: "active", show_on_site: "active",
   images: "photos", image: "photos", photo: "photos", image_files: "photos", pictures: "photos",
   datasheets: "documents", datasheet: "documents", technical_data: "documents", links: "documents",
+  // SEO words. Note: a plain "title" column is the product name (see above), not the SEO title.
+  meta_title: "seo_title", page_title: "seo_title", seo_page_title: "seo_title", title_tag: "seo_title",
+  meta_description: "seo_description", seo_meta_description: "seo_description", snippet: "seo_description",
+  keywords: "search_keywords", seo_keywords: "search_keywords", search_words: "search_keywords", tags: "search_keywords", meta_keywords: "search_keywords",
 };
 
 // "price on request" (or 0) in the price column = sold on request: the site shows "Price on request" and a
@@ -143,8 +149,10 @@ export function planImport(
     const n = norm(h);
     return (IMPORT_COLUMNS as readonly string[]).includes(n) ? (n as Column) : ALIASES[n] ?? null;
   });
-  if (!header.includes("sku") || !header.includes("name")) {
-    return { rows: [], unknownColumns: [], error: "The first row must be the header with at least the columns sku and name. Download the template to start." };
+  // sku is always needed; name only for new products (checked per row), so a file with just sku and the
+  // columns to change (for example the SEO words) updates existing products.
+  if (!header.includes("sku") || header.filter(Boolean).length < 2) {
+    return { rows: [], unknownColumns: [], error: "The first row must be the header with the column sku and at least one more column (name for new products). Download the template to start." };
   }
   const unknownColumns = table[0].filter((_, i) => !header[i] && table[0][i].trim());
   const bySku = new Map(existing.map((p) => [p.sku.toUpperCase(), p]));
@@ -243,6 +251,18 @@ export function planImport(
     }
     if (has("country_of_origin")) values.country_of_origin = get("country_of_origin").slice(0, 60);
     if (has("manufacturer")) values.manufacturer = get("manufacturer").slice(0, 300);
+    // SEO words (update 041): page title, Google snippet, extra search words.
+    if (has("seo_title")) {
+      const t = get("seo_title").replace(/\s+/g, " ");
+      if (t.length > SEO_TITLE_MAX) err(`SEO title is ${t.length} characters (up to ${SEO_TITLE_MAX}; Google shows about 60)`);
+      else values.seo_title = t;
+    }
+    if (has("seo_description")) {
+      const d = get("seo_description").replace(/\s+/g, " ");
+      if (d.length > SEO_DESCRIPTION_MAX) err(`SEO description is ${d.length} characters (up to ${SEO_DESCRIPTION_MAX}; Google shows about 160)`);
+      else values.seo_description = d;
+    }
+    if (has("search_keywords")) values.search_keywords = normalizeKeywords(get("search_keywords"));
     for (const [col, field] of [["new_arrival", "is_new_arrival"], ["ready_to_dispatch", "ready_to_dispatch"], ["active", "is_active"]] as const) {
       if (has(col)) {
         if (yes(get(col))) values[field] = true;
@@ -289,7 +309,8 @@ export const TEMPLATE_ROWS: string[][] = [
   [...IMPORT_COLUMNS],
   ["MW-EDR-120-24", "Mean Well EDR-120-24 DIN-rail SMPS 24V 5A 120W", "Mean Well", "smps-power-supplies", "2150", "2600", "10:2050; 25:1990", "15",
     "Genuine Mean Well 24 V 5 A DIN-rail power supply", "Industrial DIN-rail SMPS for control panels.",
-    "Output: 24 V DC; Current: 5 A; Power: 120 W; Input: 88–264 V AC", "Omron S8VK-G12024", "85044090", "R-41000000", "Taiwan", "Mean Well Enterprises, New Taipei, Taiwan", "12", "yes", "yes", "yes", "MW-EDR-120-24.jpg", ""],
+    "Output: 24 V DC; Current: 5 A; Power: 120 W; Input: 88–264 V AC", "Omron S8VK-G12024", "85044090", "R-41000000", "Taiwan", "Mean Well Enterprises, New Taipei, Taiwan", "12", "yes", "yes", "yes", "MW-EDR-120-24.jpg", "",
+    "Mean Well EDR-120-24 24V 5A DIN Rail SMPS – Buy Online", "Genuine Mean Well EDR-120-24 24 V 5 A DIN-rail power supply. In stock in India, GST invoice, ships in 24 hours.", "edr 120 24, 24v smps, din rail power supply, 24v 5a power supply"],
   ["SSR-40DA", "40A solid state relay SSR-40DA (3–32 V DC control)", "Fotek", "relays-power-components", "320", "", "", "50",
-    "", "", "Load: 24–380 V AC; Current: 40 A; Control: 3–32 V DC", "", "85364900", "", "", "", "6", "no", "yes", "yes", "", ""],
+    "", "", "Load: 24–380 V AC; Current: 40 A; Control: 3–32 V DC", "", "85364900", "", "", "", "6", "no", "yes", "yes", "", "", "", "", ""],
 ];

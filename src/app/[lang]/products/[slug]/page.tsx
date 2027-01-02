@@ -29,6 +29,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getT, alternatesFor } from "@/i18n/server";
 import { Stars } from "@/components/Stars";
 import { pageSeo, pageSeoMeta } from "@/lib/page-seo";
+import { keywordList, seoDescription, seoTitle } from "@/lib/product-seo";
 import { PRODUCT_GUIDES } from "@/lib/product-guides";
 
 export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]">) {
@@ -42,14 +43,19 @@ export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]
   const tail = onRequest(product)
     ? t("meta.productTailRequest")
     : t(product.stock > 0 ? "meta.productTail" : "meta.productTailOut", { price: formatINR(product.price) });
-  const description = (base.length < 110 ? `${base}${base && !/[.!?]$/.test(base) ? "." : ""} ${tail}` : base).trim().slice(0, 160) || undefined;
+  const fallback = (base.length < 110 ? `${base}${base && !/[.!?]$/.test(base) ? "." : ""} ${tail}` : base).trim().slice(0, 160) || undefined;
+  // SEO words saved in Admin → Products win; blank fields keep the usual title and description.
+  const guide = pageSeoMeta(`/products/${product.slug}`, locale);
+  const title = seoTitle(product) ?? guide.title ?? product.name;
+  const description = seoDescription(product) ?? guide.description ?? fallback;
+  const keywords = keywordList(product.search_keywords);
+  const ogTitle = typeof title === "string" ? title : (title as { absolute?: string }).absolute ?? product.name;
   return {
-    title: product.name,
+    title,
     description,
-    // Key products: title and description from the SEO guide (English pages).
-    ...pageSeoMeta(`/products/${product.slug}`, locale),
+    ...(keywords.length ? { keywords } : {}),
     alternates: await alternatesFor(`/products/${product.slug}`),
-    openGraph: { type: "website", title: product.name, description, url: `/products/${product.slug}`, images: image ? [image] : [{ url: "/og.png", width: 1200, height: 630 }] },
+    openGraph: { type: "website", title: ogTitle, description: description ?? undefined, url: `/products/${product.slug}`, images: image ? [image] : [{ url: "/og.png", width: 1200, height: 630 }] },
   };
 }
 
