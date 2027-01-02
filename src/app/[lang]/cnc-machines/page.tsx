@@ -6,6 +6,8 @@ import { CncFinder } from "@/components/CncFinder";
 import { PhotoCredit } from "@/components/MachineArt";
 import { TYPE_PHOTOS } from "@/lib/cnc-photos-free";
 import { getCncPhotos, getCncSettings } from "@/lib/data";
+import { cncDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 import { notFound } from "next/navigation";
 import { CNC_DATA_CHECKED, CNC_MAKERS, MACHINES, TYPE_LABEL, finderItems, type CncType } from "@/lib/cnc-machines";
 
@@ -13,11 +15,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await getCncSettings()).enabled) return { title: "Not found", robots: { index: false } };
-  return {
-  title: "CNC machine comparison – VMC, HMC, lathe specs",
-  description: `Compare ${MACHINES.length} CNC machines side by side – VMC, HMC, turning centres and VTLs from Jyoti, BFW, Makino and DMG MORI. Specs from maker data.`.slice(0, 158),
-  alternates: { canonical: "/cnc-machines" },
-};
+  return withPageSeo("/cnc-machines", { ...cncDefaults(), alternates: { canonical: "/cnc-machines" } }, true);
 }
 
 export default async function CncMachinesPage() {

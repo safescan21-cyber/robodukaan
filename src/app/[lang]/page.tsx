@@ -11,7 +11,7 @@ import { SetupNotice } from "@/components/SetupNotice";
 import { QuickFacts } from "@/components/QuickFacts";
 import { TrustStrip } from "@/components/TrustStrip";
 import { siteSections } from "@/lib/site-sections";
-import { getCncSettings, hasCaseStudies } from "@/lib/data";
+import { getCncSettings, getPageSeoRows, hasBlogPosts, hasCaseStudies } from "@/lib/data";
 import { FaultSearch } from "@/components/FaultSearch";
 import { DRIVE_BRANDS } from "@/lib/fault-codes";
 import { ELECTRICAL_FAULTS } from "@/lib/electrical-faults";
@@ -19,12 +19,18 @@ import { PCB_LESSONS } from "@/lib/pcb-design";
 import { REPAIR_BRANDS } from "@/lib/repair-brands";
 import { REPAIR_TERMS } from "@/lib/constants";
 import type { Metadata } from "next";
+import { withPageSeo } from "@/lib/seo-pages";
 import { alternatesFor, getT } from "@/i18n/server";
 import { JsonLd } from "@/components/JsonLd";
 import { localBusinessSchema } from "@/lib/business-schema";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { alternates: await alternatesFor("/") };
+  const { t, locale } = await getT();
+  const base: Metadata = { alternates: await alternatesFor("/") };
+  // Once Home has been saved in Admin → SEO → Pages, an empty box there means the built-in text,
+  // not the older homepage title kept in the site settings (the layout's fallback).
+  if (locale === "en" && (await getPageSeoRows())["/"]) Object.assign(base, { title: { absolute: t("meta.title") }, description: t("meta.description") });
+  return withPageSeo("/", base);
 }
 
 export default async function HomePage() {
@@ -252,7 +258,7 @@ async function Row({
 // The site's three parts as big cards: Shop, Repair & Support, Learn & Fix.
 async function SectionPillars() {
   const { t } = await getT();
-  const [cnc, showCaseStudies] = await Promise.all([getCncSettings(), hasCaseStudies()]);
+  const [cnc, showCaseStudies, showBlog] = await Promise.all([getCncSettings(), hasCaseStudies(), hasBlogPosts()]);
   const tone: Record<string, [string, string]> = {
     shop: ["from-brand-600 to-brand-800", "bg-brand-50 text-brand-700"],
     support: ["from-accent-500 to-orange-700", "bg-orange-50 text-accent-700"],
@@ -260,7 +266,7 @@ async function SectionPillars() {
   };
   return (
     <section aria-label="What you can do on PCBDukaan" className="grid gap-4 lg:grid-cols-3">
-      {siteSections(t, { showCnc: cnc.enabled, showCaseStudies }).map((sec) => (
+      {siteSections(t, { showCnc: cnc.enabled, showCaseStudies, showBlog }).map((sec) => (
         <div key={sec.key} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className={`bg-gradient-to-br p-5 text-white ${tone[sec.key][0]}`}>
             <p className="text-3xl" aria-hidden="true">{sec.icon}</p>

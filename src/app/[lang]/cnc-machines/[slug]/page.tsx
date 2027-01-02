@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { MachineImage, PhotoCredit } from "@/components/MachineArt";
 import { getCncPhotos, getCncSettings } from "@/lib/data";
+import { cncMachineDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 import { photoOrTypical } from "@/lib/cnc-photos-free";
 import { STORE } from "@/lib/constants";
 import { CNC_DATA_CHECKED, MACHINES, SPEC_ROWS, TYPE_LABEL, fullName, getMachine, isTurning, makerName, num, type CncType } from "@/lib/cnc-machines";
@@ -23,15 +25,8 @@ export async function generateMetadata(props: PageProps<"/[lang]/cnc-machines/[s
   const m = getMachine(slug);
   const cnc = await getCncSettings();
   if (!m || !cnc.enabled || cnc.hidden.includes(m.slug)) return { title: "Not found", robots: { index: false } };
-  const name = fullName(m);
-  const opts = [`${name} specifications & comparison`, `${name} specifications`, `${name} specs`];
-  const s = m.specs;
-  const facts = [s.x_travel && `X ${s.x_travel}`, s.max_turn_dia && `turning Ø ${s.max_turn_dia}`, s.max_rpm, s.spindle_taper, s.tools && `${s.tools} tools`].filter(Boolean).join(", ");
-  return {
-    title: opts.find((o) => o.length <= 48) ?? opts[opts.length - 1],
-    description: `${name} (${TYPE_LABEL[m.type as CncType]}) technical specifications: ${facts}. Compare with similar machines.`.slice(0, 158),
-    alternates: { canonical: `/cnc-machines/${m.slug}` },
-  };
+  const path = `/cnc-machines/${m.slug}`;
+  return withPageSeo(path, { ...cncMachineDefaults(m), alternates: { canonical: path } }, true);
 }
 
 export default function CncMachinePage(props: PageProps<"/[lang]/cnc-machines/[slug]">) {

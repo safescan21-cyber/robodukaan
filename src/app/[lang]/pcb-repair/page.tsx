@@ -9,7 +9,8 @@ import { getT, alternatesFor } from "@/i18n/server";
 import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
 import { TrustStrip } from "@/components/TrustStrip";
 import { RepairEstimator } from "@/components/RepairEstimator";
-import { pageSeoMeta } from "@/lib/page-seo";
+import { repairDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 import { JsonLd } from "@/components/JsonLd";
 import { businessRef, localBusinessSchema } from "@/lib/business-schema";
 
@@ -17,12 +18,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getT();
-  return {
-    title: t("nav.pcbRepairService"),
-    description: t("repairPage.metaDescription"),
-    ...pageSeoMeta("/pcb-repair", locale),
-    alternates: await alternatesFor("/pcb-repair"),
-  };
+  return withPageSeo("/pcb-repair", { ...repairDefaults(t, locale), alternates: await alternatesFor("/pcb-repair") });
 }
 
 // Service + LocalBusiness structured data (SEO guide, section 4). Prices are the same "from" ranges

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllProductLinks, getShopCategories, getOpenJobs, getCaseStudies, getCncSettings } from "@/lib/data";
+import { getAllProductLinks, getShopCategories, getOpenJobs, getCaseStudies, getCncSettings, getBlogPosts } from "@/lib/data";
 import { AREAS, STATES, isFeaturedArea } from "@/lib/locations";
 import { REPAIR_GUIDES } from "@/lib/repair-guides";
 import { INDUSTRIES } from "@/lib/industries";
@@ -21,7 +21,7 @@ function langs(path: string) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, products, jobs, cases, cnc] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings()]);
+  const [categories, products, jobs, cases, cnc, posts] = await Promise.all([getShopCategories(), getAllProductLinks(), getOpenJobs(), getCaseStudies(), getCncSettings(), getBlogPosts()]);
   const pages = ["", "/products", "/pcb-repair", "/careers", "/about", "/contact", "/shipping-returns", "/terms", "/privacy", "/track", "/site-map", "/locations", "/bulk-quote", "/quick-order", "/replacement-finder", "/fault-codes", "/repair-partners", ...(cases.length ? ["/repair-case-studies"] : []), "/repair-guides", "/pcb-repair-course", "/industries"].map((p) => ({
     url: `${SITE}${p}`,
     changeFrequency: "weekly" as const,
@@ -31,12 +31,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...pages,
     ...categories.map((c) => ({ url: `${SITE}/category/${c.slug}`, changeFrequency: "weekly" as const, priority: 0.8, alternates: langs(`/category/${c.slug}`) })),
-    ...products.map((p) => ({ url: `${SITE}/products/${p.slug}`, lastModified: p.created_at, changeFrequency: "weekly" as const, priority: 0.7, alternates: langs(`/products/${p.slug}`) })),
+    ...products.map((p) => ({ url: `${SITE}/products/${p.slug}`, lastModified: p.updated_at ?? p.created_at, changeFrequency: "weekly" as const, priority: 0.7, alternates: langs(`/products/${p.slug}`) })),
     ...STATES.map((s) => ({ url: `${SITE}/locations/${s.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...REPAIR_SERVICES.map((r) => ({ url: `${SITE}/pcb-repair/${r.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...REPAIR_GUIDES.map((g) => ({ url: `${SITE}/repair-guides/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...INDUSTRIES.map((x) => ({ url: `${SITE}/industries/${x.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...cases.map((c) => ({ url: `${SITE}/repair-case-studies/${c.slug}`, lastModified: c.updated_at, changeFrequency: "monthly" as const, priority: 0.6 })),
+    // Blog posts from Admin → SEO → Posts: listed as soon as they're published, gone when unpublished.
+    ...(posts.length ? [{ url: `${SITE}/blog`, lastModified: posts[0].published_at ?? undefined, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
+    ...posts.map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: p.updated_at, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...DRIVE_BRANDS.map((b) => ({ url: `${SITE}/fault-codes/${b.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...DRIVE_BRANDS.flatMap((b) => b.codes.map((c) => ({ url: `${SITE}/fault-codes/${b.slug}/${codeSlug(c)}`, changeFrequency: "monthly" as const, priority: 0.5 }))),
     ...REPAIR_BRANDS.map((b) => ({ url: `${SITE}/pcb-repair/${b.service}/${b.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),

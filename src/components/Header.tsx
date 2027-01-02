@@ -1,5 +1,5 @@
 import Link from "@/i18n/client";
-import { getShopCategories, getCncSettings, hasCaseStudies } from "@/lib/data";
+import { getShopCategories, getCncSettings, hasBlogPosts, hasCaseStudies } from "@/lib/data";
 import { FREE_SHIPPING_FROM, formatINR } from "@/lib/format";
 import { ContactNumber } from "./ContactNumber";
 import { HeaderActions } from "./HeaderActions";
@@ -15,7 +15,7 @@ import { getT } from "@/i18n/server";
 import { localizePath } from "@/i18n/config";
 
 export async function Header() {
-  const [categories, cnc, showCaseStudies] = await Promise.all([getShopCategories(), getCncSettings(), hasCaseStudies()]);
+  const [categories, cnc, showCaseStudies, showBlog] = await Promise.all([getShopCategories(), getCncSettings(), hasCaseStudies(), hasBlogPosts()]);
   const { t, locale } = await getT();
   return (
     <header className="relative z-40">
@@ -40,7 +40,7 @@ export async function Header() {
       {/* Main row */}
       <div className="border-b border-bhagwa-600 bg-bhagwa-500">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-3 px-3 py-3 sm:gap-x-4 sm:px-4 lg:flex-nowrap lg:gap-8">
-          <MobileMenu categories={categories} showCnc={cnc.enabled} showCaseStudies={showCaseStudies} />
+          <MobileMenu categories={categories} showCnc={cnc.enabled} showCaseStudies={showCaseStudies} showBlog={showBlog} />
           <Logo />
           <form action={localizePath("/products", locale)} method="get" role="search" className="order-last flex w-full lg:order-none lg:flex-1">
             <label htmlFor="search-category" className="sr-only">{t("search.category")}</label>
@@ -73,7 +73,7 @@ export async function Header() {
         <div className="mx-auto flex max-w-7xl items-stretch px-4">
           <CategoryMenu categories={categories} />
           {/* Three parts of the site – Shop, Repair & Support, Learn & Fix – plus Contact. */}
-          <NavSections sections={siteSections(t, { showCnc: cnc.enabled, showCaseStudies })} />
+          <NavSections sections={siteSections(t, { showCnc: cnc.enabled, showCaseStudies, showBlog })} />
           <Link href="/contact" className="flex items-center whitespace-nowrap px-4 py-3 text-sm font-medium hover:bg-white/10">{t("nav.contact")}</Link>
           <Link href="/pcb-repair" className="ml-auto flex items-center gap-1 whitespace-nowrap bg-brand-800 px-4 text-sm font-semibold hover:bg-brand-900">
             🔧 {t("nav.pcbRepair")}

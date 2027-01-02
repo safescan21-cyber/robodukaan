@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { supabase } from "./supabase";
 import { fetchAll } from "./fetch-all";
-import type { Banner, CaseStudy, Category, Product } from "./types";
+import type { Banner, BlogPost, BlogPostCard, CaseStudy, Category, PageSeoRow, Product } from "./types";
 
 // Server-side catalog reads, cached for a minute and refreshed immediately
 // when an admin saves something (see app/api/revalidate/route.ts).
@@ -104,10 +104,10 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
   }
   const q = query.q?.trim().replace(/[%,()*\\]/g, " ").slice(0, 60);
   const from = (page - 1) * pageSize;
-  // level 2 = also search the SEO search keywords (update 041); level 1 = use equivalents (009) and
+  // level 3 = also search the focus keyword (update 042); level 2 = the SEO search keywords (update 041); level 1 = use equivalents (009) and
   // is_new_arrival (010); level 0 = the original columns only. If the database doesn't have a column yet,
   // the query is repeated one level down so the shop keeps working.
-  const run = (level: 0 | 1 | 2, newArrivalFilter = true) => {
+  const run = (level: 0 | 1 | 2 | 3, newArrivalFilter = true) => {
     const full = level >= 1;
     const withEquivalents = full;
     let request = supabase.from("products").select(full ? `${CARD_FIELDS}, is_new_arrival` : CARD_FIELDS, { count: "exact" }).eq("is_active", true);
@@ -118,7 +118,7 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
       request = request.or(
         // equivalents: part numbers of other brands this product replaces (Omron, Siemens …)
         // search_keywords: extra words saved in Admin → Products → SEO (other names, spellings, uses)
-        `name.ilike.%${q}%,brand.ilike.%${q}%,short_description.ilike.%${q}%,sku.ilike.%${q}%${withEquivalents ? `,equivalents.ilike.%${q}%` : ""}${level >= 2 ? `,search_keywords.ilike.%${q}%` : ""}`,
+        `name.ilike.%${q}%,brand.ilike.%${q}%,short_description.ilike.%${q}%,sku.ilike.%${q}%${withEquivalents ? `,equivalents.ilike.%${q}%` : ""}${level >= 2 ? `,search_keywords.ilike.%${q}%` : ""}${level >= 3 ? `,focus_keyword.ilike.%${q}%` : ""}`,
       );
     }
     if (query.minPrice != null) request = request.gte("price", query.minPrice);
@@ -151,8 +151,9 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
     return request.range(from, from + pageSize - 1);
   };
   // The keywords column only matters when searching, so other lists start at level 1.
-  let level: 0 | 1 | 2 = q ? 2 : 1;
+  let level: 0 | 1 | 2 | 3 = q ? 3 : 1;
   let { data, error, count } = await run(level);
+  if (error && level === 3) ({ data, error, count } = await run((level = 2)));
   if (error && level === 2) ({ data, error, count } = await run((level = 1)));
   if (error) ({ data, error, count } = await run((level = 0)));
   // "New arrivals" with nothing ticked yet: show the newest products instead of an empty page.
@@ -321,14 +322,15 @@ export async function getJob(slug: string): Promise<import("./types").Job | null
 }
 
 // Every active product (slug, name, category) for the sitemaps.
-export async function getAllProductLinks(): Promise<{ slug: string; name: string; category_id: number; created_at: string }[]> {
+type ProductLink = { slug: string; name: string; category_id: number; created_at: string; updated_at: string | null };
+export async function getAllProductLinks(): Promise<ProductLink[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("catalog");
-  const { data, error } = await fetchAll<{ slug: string; name: string; category_id: number; created_at: string }>((from, to) =>
+  const { data, error } = await fetchAll<ProductLink>((from, to) =>
     supabase
       .from("products")
-      .select("slug, name, category_id, created_at")
+      .select("slug, name, category_id, created_at, updated_at")
       .eq("is_active", true)
       .order("name")
       .order("id")
@@ -387,4 +389,47 @@ export async function getCaseStudy(slug: string): Promise<CaseStudy | null> {
   const { data, error } = await supabase.from("case_studies").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
   if (error && !/case_studies/.test(error.message)) logError("getCaseStudy", error);
   return (data as CaseStudy) ?? null;
+}
+
+// Google titles, descriptions and keywords saved in Admin → SEO → Pages, by page path (database update 042).
+// Empty until the table exists, so every page keeps its built-in text.
+export async function getPageSeoRows(): Promise<Record<string, PageSeoRow>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { data, error } = await fetchAll<PageSeoRow>((from, to) => supabase.from("page_seo").select("*").order("path").range(from, to));
+  if (error && !/page_seo/.test(error.message)) logError("getPageSeoRows", error);
+  return Object.fromEntries(data.map((r) => [r.path, r]));
+}
+
+// Published blog posts, newest first, without their text (database update 042). Empty until the table exists.
+export async function getBlogPosts(): Promise<BlogPostCard[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { data, error } = await fetchAll<BlogPostCard>((from, to) =>
+    supabase
+      .from("blog_posts")
+      .select("id, slug, title, excerpt, cover_image, cover_alt, tags, seo_title, seo_description, search_keywords, focus_keyword, is_published, published_at, created_at, updated_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (error && !/blog_posts/.test(error.message)) logError("getBlogPosts", error);
+  return data;
+}
+
+// True when at least one post is published – links to /blog are hidden until then.
+export async function hasBlogPosts(): Promise<boolean> {
+  return (await getBlogPosts()).length > 0;
+}
+
+export async function getBlogPost(slug: string): Promise<BlogPost | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog");
+  const { data, error } = await supabase.from("blog_posts").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
+  if (error && !/blog_posts/.test(error.message)) logError("getBlogPost", error);
+  return (data as BlogPost) ?? null;
 }

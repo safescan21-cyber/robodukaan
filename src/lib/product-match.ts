@@ -10,6 +10,7 @@ export type MatchProduct = {
   short_description?: string | null;
   equivalents?: string | null;
   category?: string | null;
+  keywords?: string | null;   // search keywords + focus keyword (Admin → SEO → Products)
   price?: number;
 };
 
@@ -69,6 +70,21 @@ export function normalize(text: string): string {
 const words = (s: string) => new Set(normalize(s).split(" ").filter(Boolean));
 const singular = (w: string) => (w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 
+// Saved keywords rarely change but every chat message is compared with every product, so their words are kept.
+type KeywordWords = { words: Set<string>; compact: string };
+const keywordCache = new Map<string, KeywordWords>();
+const NO_KEYWORDS: KeywordWords = { words: new Set(), compact: "" };
+function keywordWords(text: string | null | undefined): KeywordWords {
+  if (!text) return NO_KEYWORDS;
+  let hit = keywordCache.get(text);
+  if (!hit) {
+    hit = { words: new Set([...words(text)].map(singular)), compact: text.toLowerCase().replace(/[^a-z0-9,]/g, "") };
+    if (keywordCache.size >= 10000) keywordCache.clear();
+    keywordCache.set(text, hit);
+  }
+  return hit;
+}
+
 // The search words of a message: no filler, no quantities' units, specs kept ("24v", "m18", "5a").
 export function queryTokens(text: string): string[] {
   const out: string[] = [];
@@ -91,6 +107,7 @@ export function scoreProduct(p: MatchProduct, tokens: string[]): number {
   const brand = (p.brand ?? "").toLowerCase();
   const codes = `${p.sku ?? ""} ${p.equivalents ?? ""} ${p.name}`.toLowerCase().replace(/[^a-z0-9]/g, " ");
   const codeCompact = codes.replace(/\s+/g, "");
+  const keys = keywordWords(p.keywords);
   const nameSpecs = name.filter((w) => SPEC.test(w));
 
   let score = 0, matched = 0;
@@ -100,6 +117,9 @@ export function scoreProduct(p: MatchProduct, tokens: string[]): number {
     else if (t.length >= 4 && name.some((w) => w.startsWith(t) && w.length - t.length <= 3)) s = 2;   // "rework" ~ "reworks", not "multi" ~ "multimeter"
     if (t.length >= 4 && /\d/.test(t) && /[a-z]/.test(t) && codeCompact.includes(t)) s = Math.max(s, 4);   // part numbers: tb6600, irfp460, e2e…
     if (!s && brand && brand === t) s = 2;
+    // The owner's own search words: a saved part number counts almost like the SKU, other words almost like the name.
+    if (!s && t.length >= 4 && /\d/.test(t) && /[a-z]/.test(t) && !SPEC.test(t) && keys.compact.includes(t)) s = 3;
+    if (!s && keys.words.has(t)) s = 2.5;
     if (!s && cat.has(t)) s = 1.5;
     if (!s && short.has(t)) s = 1;
     // A spec that clashes with the product's own spec of the same unit (asked 12v, product is 24v).

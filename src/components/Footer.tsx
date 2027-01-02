@@ -1,5 +1,5 @@
 import Link from "@/i18n/client";
-import { getBusinessLinks, getShopCategories, getCncSettings, hasCaseStudies, getCompany } from "@/lib/data";
+import { getBusinessLinks, getShopCategories, getCncSettings, hasBlogPosts, hasCaseStudies, getCompany } from "@/lib/data";
 import { BUSINESS_SITES } from "@/lib/business-links";
 import { JsonLd } from "./JsonLd";
 import { siteSections } from "@/lib/site-sections";
@@ -10,7 +10,7 @@ import { VisitorCounter } from "./VisitorCounter";
 import { getT } from "@/i18n/server";
 
 export async function Footer() {
-  const [categories, links, cnc, showCaseStudies, company] = await Promise.all([getShopCategories(), getBusinessLinks(), getCncSettings(), hasCaseStudies(), getCompany()]);
+  const [categories, links, cnc, showCaseStudies, company, showBlog] = await Promise.all([getShopCategories(), getBusinessLinks(), getCncSettings(), hasCaseStudies(), getCompany(), hasBlogPosts()]);
   const { t } = await getT();
   const profiles = BUSINESS_SITES.filter((x) => links[x.key]).map((x) => ({ label: x.label, href: links[x.key]! }));
   const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
@@ -54,7 +54,7 @@ export async function Footer() {
             ))}
           </ul>
         </div>
-        {siteSections(t, { showCnc: cnc.enabled, showCaseStudies }).filter((sec) => sec.key !== "shop").map((sec) => (
+        {siteSections(t, { showCnc: cnc.enabled, showCaseStudies, showBlog }).filter((sec) => sec.key !== "shop").map((sec) => (
           <div key={sec.key}>
             <p className="font-semibold uppercase tracking-wide text-white">{sec.title}</p>
             <ul className="mt-3 space-y-2 text-sm">
