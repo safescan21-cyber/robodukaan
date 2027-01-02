@@ -326,6 +326,8 @@ const dict: Record<string, string> = {
   "product.outOfStock": "缺货",
   "product.plusGst": "+ 18% GST",
   "product.readyDispatch": "现货——24 小时内发货",
+  "product.importOrder": "按订单进口 – {min}–{max} 个工作日内发货",
+  "product.importShort": "按订单进口",
   "product.related": "相关商品",
   "product.replacement": "7 天换货",
   "product.reviewsTab": "评价（{count}）",

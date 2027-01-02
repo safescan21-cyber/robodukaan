@@ -118,6 +118,7 @@ export function ProductForm({ product }: { product?: Product }) {
       ...equivalentsPatch(String(f.get("equivalents") ?? "").trim(), product?.equivalents),
       // SEO words (migration 041): only sent when used, so saving still works before the update.
       ...seoPatch(seoTitle, seoDescription, searchKeywords, product),
+      ...leadPatch(num("lead_days_min"), num("lead_days_max"), product),
       ready_to_dispatch: f.get("ready_to_dispatch") === "on",
       is_featured: f.get("is_featured") === "on",
       ...newArrivalPatch(f.get("is_new_arrival") === "on", product?.is_new_arrival),
@@ -305,6 +306,14 @@ export function ProductForm({ product }: { product?: Product }) {
             <label className="col-span-2 block text-sm font-medium">BIS registration no. <span className="font-normal text-slate-500">(required by law for SMPS / adaptors up to 48 V – shown on the product page)</span><input name="bis_number" defaultValue={product?.bis_number ?? ""} maxLength={40} placeholder="e.g. R-41012345" className={`${adminField} uppercase`} /></label>
           </div>
           <p className="text-xs text-slate-500">Enter prices <b>excluding GST</b>. 18% GST is added at checkout. Price <b>0</b> = “Price on request”: no Add to cart, customers send a Request price form instead.</p>
+          <fieldset className="text-sm">
+            <legend className="font-medium">Imported to order – working days before dispatch</legend>
+            <span className="mt-1 flex items-center gap-2">
+              <input name="lead_days_min" type="number" min={1} max={120} aria-label="From days" defaultValue={product?.lead_days_min ?? ""} className={adminField} /> to
+              <input name="lead_days_max" type="number" min={1} max={120} aria-label="To days" defaultValue={product?.lead_days_max ?? ""} className={adminField} />
+            </span>
+            <span className="text-xs text-slate-500">Leave empty when the item is in your own stock.</span>
+          </fieldset>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ready_to_dispatch" defaultChecked={product?.ready_to_dispatch ?? true} className="h-4 w-4 accent-brand-600" />Ready to dispatch (ships in 24h)</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_featured" defaultChecked={product?.is_featured ?? false} className="h-4 w-4 accent-brand-600" />Featured (shows in Deals of the day)</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="exchange_available" defaultChecked={product?.exchange_available ?? false} className="h-4 w-4 accent-brand-600" />Exchange offer (customer sends back the old faulty board)</label>
@@ -326,6 +335,15 @@ export function ProductForm({ product }: { product?: Product }) {
 function equivalentsPatch(value: string, current: string | null | undefined): { equivalents?: string | null } {
   if (value) return { equivalents: value };
   return current ? { equivalents: null } : {};
+}
+
+// Imported to order (migration 043): only sent when used, so saving still works before the update.
+function leadPatch(min: number | null, max: number | null, product?: Product): { lead_days_min?: number | null; lead_days_max?: number | null } {
+  if (min || max) {
+    const [a, b] = [min || max!, max || min!];
+    return { lead_days_min: Math.min(a, b), lead_days_max: Math.max(a, b) };
+  }
+  return product?.lead_days_max || product?.lead_days_min ? { lead_days_min: null, lead_days_max: null } : {};
 }
 
 // SEO fields (migration 041): each one only sent when filled in or when clearing a saved value,

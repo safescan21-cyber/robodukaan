@@ -16,10 +16,10 @@ function estimate(pin: string): [number, number] {
   return [3, 7];
 }
 
-// Adds n working days (Mon–Sat) to today, after a 1-day dispatch window.
-function addWorkingDays(n: number) {
+// Adds n working days (Mon–Sat) to today, after the dispatch time (1 day, or longer for imported items).
+function addWorkingDays(n: number, dispatch = 1) {
   const d = new Date();
-  let left = n + 1;
+  let left = n + dispatch;
   while (left > 0) {
     d.setDate(d.getDate() + 1);
     if (d.getDay() !== 0) left--;
@@ -27,7 +27,7 @@ function addWorkingDays(n: number) {
   return d;
 }
 
-export function DeliveryCheck({ price }: { price: number }) {
+export function DeliveryCheck({ price, lead }: { price: number; lead?: { min: number; max: number } | null }) {
   const { t, locale } = useI18n();
   const [pin, setPin] = useState("");
   const [checked, setChecked] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export function DeliveryCheck({ price }: { price: number }) {
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{t("delivery.invalid")}</p>}
       {range && (
         <ul className="mt-2 space-y-0.5 text-xs text-slate-700" aria-live="polite">
-          <li>📦 <b>{t("delivery.result", { from: fmt(addWorkingDays(range[0])), to: fmt(addWorkingDays(range[1])) })}</b></li>
+          <li>📦 <b>{t("delivery.result", { from: fmt(addWorkingDays(range[0], lead?.min)), to: fmt(addWorkingDays(range[1], lead?.max)) })}</b></li>
           <li>💵 {t("delivery.cod")}</li>
           <li>{price >= FREE_SHIPPING_FROM ? `✓ ${t("cart.free")} – ${t("cart.shipping")}` : t("product.freeShipOver", { amount: `₹${FREE_SHIPPING_FROM}` })}</li>
         </ul>

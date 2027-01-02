@@ -5,7 +5,7 @@ import { getAlsoBought, getProduct, getRelatedProducts } from "@/lib/data";
 import { ProductQuestions } from "@/components/ProductQuestions";
 import { CompareButton } from "@/components/CompareProvider";
 import { validTiers } from "@/lib/pricing";
-import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, onRequest, productImage, SHIPPING_FEE, shippingFor } from "@/lib/format";
+import { discountPercent, formatINR, FREE_SHIPPING_FROM, GST_RATE, gstFor, importLead, onRequest, productImage, SHIPPING_FEE, shippingFor } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
 import { STORE } from "@/lib/constants";
 
@@ -81,6 +81,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
   const typical = typicalProductPhoto(product.slug);
   // Price on request (price 0): no cart, no delivery estimate; the Request price form is the main action.
   const por = onRequest(product);
+  // Imported to order: dispatched after this many working days, so never shown as "in stock".
+  const lead = product.stock > 0 ? importLead(product) : null;
 
   // Questions buyers (and AI assistants) ask about every product – answered from this product's own price,
   // stock and the shop's policies, shown in the FAQ tab and sent to Google as FAQPage data.
@@ -90,7 +92,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
     { q: t("faq.priceQ", { name: product.name }), a: por
         ? t("faq.porA", { email: STORE.email })
         : t("faq.priceA", { price: formatINR(product.price), rate: GST_RATE, withGst: formatINR(product.price + gstFor(product.price)) }) + (tierText ? t("faq.tiersA", { tiers: tierText }) : "") },
-    ...(por ? [] : [{ q: t("faq.stockQ"), a: product.stock > 0 ? t("faq.stockInA") : t("faq.stockOutA", { email: STORE.email }) }]),
+    ...(por ? [] : [{ q: t("faq.stockQ"), a: lead ? t("faq.stockImportA", lead) : product.stock > 0 ? t("faq.stockInA") : t("faq.stockOutA", { email: STORE.email }) }]),
     { q: t("faq.payQ"), a: t("faq.payA") },
     ...(por ? [] : [{ q: t("faq.shipQ"), a: t("faq.shipA", { free: formatINR(FREE_SHIPPING_FROM), fee: formatINR(SHIPPING_FEE) }) }]),
     { q: t("faq.returnQ"), a: `${t("ship.r1")} ${t("ship.r3")}` },
@@ -188,7 +190,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
       priceCurrency: "INR",
       price: priceWithGst.toFixed(2),
       priceSpecification: { "@type": "UnitPriceSpecification", price: priceWithGst.toFixed(2), priceCurrency: "INR", valueAddedTaxIncluded: true },
-      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability: lead ? "https://schema.org/BackOrder" : product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@type": "Organization", name: "PCBDukaan" },
       // Shipping & returns as on /shipping-returns: free over ₹499 (else ₹49), dispatch in 1 day, 2–7 days in transit,
@@ -200,7 +202,8 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
-          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          // Google counts calendar days: working days are converted for a 6-day week.
+          handlingTime: { "@type": "QuantitativeValue", minValue: lead ? lead.min : 0, maxValue: lead ? Math.ceil((lead.max * 7) / 6) : 1, unitCode: "DAY" },
           transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 7, unitCode: "DAY" },
         },
       },
@@ -306,12 +309,14 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
           <ul className="mt-4 space-y-1 text-sm">
             {por ? (
               <li className="font-semibold text-emerald-700">✓ {t(product.stock > 0 ? "product.inStock" : "price.availableToOrder")}</li>
+            ) : lead ? (
+              <li className="rounded bg-amber-50 px-3 py-2 font-semibold text-amber-900 ring-1 ring-amber-200">🌏 {t("product.importOrder", lead)}</li>
             ) : (
             <li className={product.stock > 0 ? "font-semibold text-emerald-700" : "font-semibold text-red-600"}>
               {product.stock > 10 ? `✓ ${t("product.inStock")}` : product.stock > 0 ? `⚠ ${t("product.onlyLeft", { n: product.stock })}` : `✕ ${t("product.outOfStock")}`}
             </li>
             )}
-            {!por && product.stock > 0 && product.ready_to_dispatch && <li className="text-slate-600">⚡ {t("product.readyDispatch")}</li>}
+            {!por && !lead && product.stock > 0 && product.ready_to_dispatch && <li className="text-slate-600">⚡ {t("product.readyDispatch")}</li>}
             {product.warranty_months > 0 && <li className="text-slate-600">🛡 {t("product.warranty", { n: product.warranty_months })}</li>}
             {product.bis_number && <li className="text-slate-600">✅ {t("product.bis")}: <span className="font-mono">{product.bis_number}</span></li>}
             {product.country_of_origin && <li className="text-slate-600">🌐 {t("product.origin")}: <span className="font-medium text-slate-800">{product.country_of_origin}</span></li>}
@@ -335,7 +340,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/[lang]/products/[slug]
           )}
           <div className="mt-3 space-y-2">
             {!por && product.stock <= 0 && <StockAlert productId={product.id} />}
-            {!por && <DeliveryCheck price={product.price} />}
+            {!por && <DeliveryCheck price={product.price} lead={lead} />}
             {product.exchange_available && (
               <div className="mb-3 rounded-md bg-sky-50 p-4 text-sm ring-1 ring-sky-200">
                 <p className="font-bold text-sky-900">🔁 {t("exchange.title")}</p>
