@@ -15,9 +15,9 @@ import type { Category } from "@/lib/types";
 const PAGE = 25;
 type Row = SeoFields & {
   id: string; sku: string; slug: string; name: string; short_description: string | null; description: string | null;
-  price: number; stock: number; is_active: boolean; category: { name: string } | null;
+  price: number; stock: number; lead_days_min?: number | null; lead_days_max?: number | null; is_active: boolean; category: { name: string } | null;
 };
-const COLS = "id, sku, slug, name, short_description, description, price, stock, is_active, seo_title, seo_description, search_keywords, focus_keyword, category:categories(name)";
+const COLS = "id, sku, slug, name, short_description, description, price, stock, lead_days_min, lead_days_max, is_active, seo_title, seo_description, search_keywords, focus_keyword, category:categories(name)";
 
 const MISSING: [string, string, (keyof SeoFields)[]][] = [
   ["any", "Anything missing", ["seo_title", "seo_description", "search_keywords", "focus_keyword"]],

@@ -326,6 +326,8 @@ const dict: Record<string, string> = {
   "product.outOfStock": "Rupture de stock",
   "product.plusGst": "+ 18 % de GST",
   "product.readyDispatch": "Prêt à expédier — expédié sous 24 heures",
+  "product.importOrder": "Importé sur commande – expédié sous {min} à {max} jours ouvrés",
+  "product.importShort": "Importé sur commande",
   "product.related": "Produits similaires",
   "product.replacement": "Remplacement sous 7 jours",
   "product.reviewsTab": "Avis ({count})",

@@ -21,6 +21,7 @@ import { FREE_SHIPPING_FROM, gstFor, SHIPPING_FEE } from "@/lib/format";
 //   placeholder brands ("Various", "Generic" …) are left out and the item is marked identifier_exists=no.
 // • google_product_category is set where the category is clear (parts by their name, drive/control boards);
 //   for the rest Google picks one itself.
+// • Products imported to order (update 043) are left out: they aren't in stock in India.
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com").replace(/\/$/, "");
 
 type Row = {
@@ -43,14 +44,21 @@ async function feedProducts(): Promise<Row[]> {
   cacheLife("hours");
   cacheTag("catalog");
   const out: Row[] = [];
+  let skipImported = true;
   for (let from = 0; from < 20000; from += 1000) {
-    const { data, error } = await supabase
+    let request = supabase
       .from("products")
       .select("slug, sku, name, brand, manufacturer, short_description, description, price, stock, image_url, images, category:categories(name, slug)")
       .eq("is_active", true)
-      .gt("price", 0)
-      .order("name")
-      .range(from, from + 999);
+      .gt("price", 0);
+    if (skipImported) request = request.is("lead_days_max", null);
+    const { data, error } = await request.order("name").order("id").range(from, from + 999);
+    // The column comes with update 043: without it there are no imported products to leave out.
+    if (error && skipImported && /lead_days_max/.test(error.message)) {
+      skipImported = false;
+      from -= 1000;
+      continue;
+    }
     if (error) {
       console.error("google-merchant-feed", error.message);
       break;

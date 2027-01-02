@@ -326,6 +326,8 @@ const dict: Record<string, string> = {
   "product.outOfStock": "품절",
   "product.plusGst": "+ GST 18%",
   "product.readyDispatch": "즉시 발송 가능 — 24시간 이내 출고",
+  "product.importOrder": "주문 후 수입 – 영업일 기준 {min}–{max}일 내 출고",
+  "product.importShort": "주문 후 수입",
   "product.related": "관련 상품",
   "product.replacement": "7일 이내 교환",
   "product.reviewsTab": "리뷰 ({count})",

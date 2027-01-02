@@ -326,6 +326,8 @@ const dict: Record<string, string> = {
   "product.outOfStock": "在庫切れ",
   "product.plusGst": "+ GST 18%",
   "product.readyDispatch": "即納 — 24時間以内に発送",
+  "product.importOrder": "受注輸入 – {min}～{max}営業日で発送",
+  "product.importShort": "受注輸入",
   "product.related": "関連商品",
   "product.replacement": "7日以内交換",
   "product.reviewsTab": "レビュー（{count}）",

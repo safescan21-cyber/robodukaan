@@ -17,6 +17,13 @@ export function onRequest(p: { price: number | string }) {
   return !(Number(p.price) > 0);
 }
 
+// Imported to order (database update 043): working days before dispatch, or null for normal stock.
+export function importLead(p: { lead_days_min?: number | null; lead_days_max?: number | null }): { min: number; max: number } | null {
+  const max = Number(p.lead_days_max ?? p.lead_days_min ?? 0);
+  if (!(max > 0)) return null;
+  return { min: Math.min(Number(p.lead_days_min ?? max), max), max };
+}
+
 export function discountPercent(price: number, mrp: number | null) {
   if (!mrp || mrp <= price) return 0;
   return Math.round(((mrp - price) / mrp) * 100);

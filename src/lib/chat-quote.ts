@@ -9,7 +9,7 @@ import { nextTier, unitPrice, validTiers } from "./pricing";
 import { isClearMatch, queryTokens } from "./product-match";
 
 export type QuoteProduct = {
-  id?: string; name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number;
+  id?: string; name: string; slug: string; price: number; stock: number; tiers?: unknown; score?: number; lead?: string | null;
   sku?: string | null; hsn?: string | null; image?: string | null; icon?: string | null;
 };
 export type QuoteLine = { p: QuoteProduct; qty: number; unit: number; amount: number };
@@ -118,7 +118,7 @@ function chatQuote(t: QuoteTotals): ChatQuote {
 }
 
 function stockNote(p: QuoteProduct, qty: number) {
-  return p.stock <= 0 ? "✕ out of stock" : p.stock < qty ? `⚠ only ${p.stock} in stock` : "✓ in stock";
+  return p.stock <= 0 ? "✕ out of stock" : p.stock < qty ? `⚠ only ${p.stock} in stock` : p.lead ? `🌏 imported to order, dispatched in ${p.lead} working days` : "✓ in stock";
 }
 
 // Clear match = the only result, or 2+ search words matched and it beats the next one.
@@ -188,7 +188,7 @@ export function quickQuote(text: string, products: QuoteProduct[]): QuoteAnswer 
       ? "✕ Out of stock right now – use \"Notify me\" on the product page, or email us for the lead time."
       : top.stock < qty
         ? `⚠ Only ${top.stock} in stock – for the rest, email us for the lead time.`
-        : "✓ In stock",
+        : top.lead ? `🌏 Imported to order – dispatched in ${top.lead} working days` : "✓ In stock",
   ];
   if (next) lines.push(`💡 Buy ${next.min_qty}+ to pay ${money(next.price)} each.`);
   lines.push(...FOOTER(" Want a different quantity? Just type it, e.g. \"make it 20\"."));

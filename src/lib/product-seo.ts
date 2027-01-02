@@ -1,7 +1,7 @@
 // SEO words saved on a product, page or blog post (updates 041 and 042): used for the <title>, the Google
 // snippet (meta description), the site search and the chat. Pure helpers, shared by the website and the admin.
 
-import { formatINR, onRequest } from "./format";
+import { formatINR, importLead, onRequest } from "./format";
 
 export type SeoFields = {
   seo_title?: string | null;
@@ -94,10 +94,10 @@ export function cleanSeoFields(f: SeoFields, before: SeoFields = {}): { values: 
 // The product page's usual Google snippet, used while no SEO description is saved.
 // Short descriptions get price, stock and delivery added, so search results show a useful line.
 export function usualProductDescription(
-  p: { short_description?: string | null; description?: string | null; price: number; stock: number },
+  p: { short_description?: string | null; description?: string | null; price: number; stock: number; lead_days_min?: number | null; lead_days_max?: number | null },
   t: (key: string, vars?: Record<string, string | number>) => string,
 ): string | undefined {
   const base = (p.short_description ?? p.description ?? "").trim();
-  const tail = onRequest(p) ? t("meta.productTailRequest") : t(p.stock > 0 ? "meta.productTail" : "meta.productTailOut", { price: formatINR(p.price) });
+  const tail = onRequest(p) ? t("meta.productTailRequest") : t(p.stock > 0 ? (importLead(p) ? "meta.productTailImport" : "meta.productTail") : "meta.productTailOut", { price: formatINR(p.price) });
   return (base.length < 110 ? `${base}${base && !/[.!?]$/.test(base) ? "." : ""} ${tail}` : base).trim().slice(0, 160) || undefined;
 }

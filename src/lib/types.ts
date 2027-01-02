@@ -56,6 +56,9 @@ export type Product = {
   seo_description?: string | null;
   search_keywords?: string | null;
   focus_keyword?: string | null;   // update 042
+  // Imported to order: working days before dispatch (update 043). Empty = normal stock.
+  lead_days_min?: number | null;
+  lead_days_max?: number | null;
 };
 
 export type Banner = {

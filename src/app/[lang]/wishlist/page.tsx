@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n/client";
 import { useWishlist } from "@/components/WishlistProvider";
 import { ProductImage } from "@/components/ProductImage";
 import { AddToCartButton } from "@/components/AddToCartButton";
-import { formatINR, onRequest, productImage } from "@/lib/format";
+import { formatINR, onRequest, productImage, importLead } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
 export default function WishlistPage() {
@@ -27,7 +27,7 @@ export default function WishlistPage() {
     }
     getSupabase()
       .from("products")
-      .select("id, slug, name, price, mrp, stock, image_url, images, category:categories(slug, name, icon)")
+      .select("id, slug, name, price, mrp, stock, lead_days_min, lead_days_max, image_url, images, category:categories(slug, name, icon)")
       .in("id", list)
       .then(({ data }) => setProducts(((data ?? []) as unknown as Product[]).map((p) => ({ ...p, price: Number(p.price) }))));
   }, [user, ids]);
@@ -64,7 +64,7 @@ export default function WishlistPage() {
               </Link>
               <div>
                 <Link href={`/products/${p.slug}`} className="text-sm font-medium hover:text-brand-700">{p.name}</Link>
-                <p className={`text-xs ${p.stock > 0 ? "text-emerald-700" : "text-red-600"}`}>{p.stock > 0 ? t("product.inStock") : t("product.outOfStock")}</p>
+                <p className={`text-xs ${p.stock > 0 ? "text-emerald-700" : "text-red-600"}`}>{p.stock > 0 ? t(importLead(p) ? "product.importShort" : "product.inStock") : t("product.outOfStock")}</p>
               </div>
               <p className="col-start-2 text-sm font-bold text-brand-700 sm:col-start-auto">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</p>
               <div className="col-start-2 sm:col-start-auto"><AddToCartButton product={p} compact /></div>

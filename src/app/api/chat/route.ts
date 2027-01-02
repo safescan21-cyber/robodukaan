@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { STORE } from "@/lib/constants";
 import { clientIp } from "@/lib/client-ip";
-import { formatINR, onRequest, productImage } from "@/lib/format";
+import { formatINR, importLead, onRequest, productImage } from "@/lib/format";
 import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowledge";
 import { rzpEnabled } from "@/lib/razorpay";
 import { multiQuote, noMatchQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
@@ -51,7 +51,9 @@ async function allFacts(): Promise<Fact[]> {
   factsCache = { at: Date.now(), facts };
   return facts;
 }
-type FoundProduct = { id?: string; name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number; icon?: string | null };
+type FoundProduct = { id?: string; name: string; slug: string; price: number; mrp: number | null; stock: number; image: string | null; category: string | null; short: string | null; tiers?: unknown; score?: number; icon?: string | null; lead?: string | null };
+// "10–15" for products imported to order, null for normal stock.
+const leadText = (p: Parameters<typeof importLead>[0]) => { const l = importLead(p); return l && (l.min === l.max ? `${l.max}` : `${l.min}–${l.max}`); };
 
 // The AI model runs on the shop's own server. At most CHAT_MAX_AI answers are written at the same time
 // (default 1, as Ollama runs one request at a time here); anyone above that gets the instant
@@ -120,7 +122,7 @@ function allowed(ip: string) {
 type CatalogRow = {
   id: string; name: string; slug: string; price: number | string; mrp: number | string | null; stock: number;
   image_url: string | null; images: string[] | null; short_description: string | null; price_tiers: unknown;
-  sku: string | null; brand: string | null; equivalents?: string | null; search_keywords?: string | null; focus_keyword?: string | null;
+  sku: string | null; brand: string | null; equivalents?: string | null; search_keywords?: string | null; focus_keyword?: string | null; lead_days_min?: number | null; lead_days_max?: number | null;
   category: { name: string; icon: string | null } | null;
 };
 let catalogSign = "";
@@ -133,10 +135,11 @@ async function catalog() {
   const read = (fields: string) => fetchAll<CatalogRow>((from, to) => supabase.from("products").select(fields).eq("is_active", true).order("id").range(from, to), { max: 5000 });
   const [cats, full] = await Promise.all([
     supabase.from("categories").select("name, slug").order("sort_order"),
-    read(`${cols}, equivalents, search_keywords, focus_keyword`),
+    read(`${cols}, equivalents, search_keywords, focus_keyword, lead_days_min, lead_days_max`),
   ]);
   // Newer columns may not exist yet: search keywords came with updates 041/042, "equivalents" with 009.
   let found = full;
+  if (found.error) found = await read(`${cols}, equivalents, search_keywords, focus_keyword`);
   if (found.error) found = await read(`${cols}, equivalents, search_keywords`);
   if (found.error) found = await read(`${cols}, equivalents`);
   if (found.error) found = await read(cols);
@@ -157,6 +160,7 @@ async function findProducts(text: string): Promise<{ products: FoundProduct[]; c
     name: p.name, slug: p.slug, price: Number(p.price), mrp: p.mrp == null ? null : Number(p.mrp), stock: p.stock,
     image: productImage(p), category: p.category?.name ?? null, short: p.short_description,
     tiers: p.price_tiers, score, id: p.id, icon: p.category?.icon ?? null,
+    lead: leadText(p),
   }));
   return { products, categories };
 }
@@ -194,7 +198,7 @@ ${categories.map((c) => `- ${c.name}: /category/${c.slug}`).join("\n")}
 
 function systemPrompt(products: FoundProduct[], categories: { name: string; slug: string }[], facts: Fact[] = []) {
   const list = products.length
-    ? products.slice(0, PROMPT_PRODUCTS).map((p) => `- ${p.name} | ${onRequest(p) ? "PRICE ON REQUEST (customer uses the Request price form on the product page)" : `${formatINR(p.price)}${p.stock > 0 ? "" : " | OUT OF STOCK"}`} | link: /products/${p.slug}${p.short ? ` | ${clip(p.short, 100)}` : ""}`).join("\n")
+    ? products.slice(0, PROMPT_PRODUCTS).map((p) => `- ${p.name} | ${onRequest(p) ? "PRICE ON REQUEST (customer uses the Request price form on the product page)" : `${formatINR(p.price)}${p.stock > 0 ? (p.lead ? ` | IMPORTED TO ORDER, dispatched in ${p.lead} working days` : "") : " | OUT OF STOCK"}`} | link: /products/${p.slug}${p.short ? ` | ${clip(p.short, 100)}` : ""}`).join("\n")
     : "(no matching products found for this message)";
   return `${promptStart(categories)}SHOP FACTS:
 ${facts.length ? facts.map((f) => `- ${f.custom ? `OWNER'S ANSWER to "${f.topic}"` : f.topic}: ${clip(f.text, 400)}`).join("\n") : "(none needed for this message)"}
