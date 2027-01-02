@@ -51,6 +51,10 @@ export type Product = {
   is_new_arrival?: boolean;
   exchange_available?: boolean;
   exchange_price?: number | null;
+  // SEO words (update 041). Blank = the page uses the product name / short description.
+  seo_title?: string | null;
+  seo_description?: string | null;
+  search_keywords?: string | null;
 };
 
 export type Banner = {

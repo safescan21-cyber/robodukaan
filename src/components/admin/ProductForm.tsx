@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { DOC_ACCEPT, uploadDocument, adminButton, adminField, revalidateCatalog, uploadImage, uploadVideo } from "@/lib/admin";
 import { slugify } from "@/lib/format";
 import { parseTiers, tiersText, type PriceTier } from "@/lib/pricing";
+import { normalizeKeywords, SEARCH_KEYWORDS_MAX, SEO_DESCRIPTION_LIMIT, SEO_DESCRIPTION_MAX, SEO_TITLE_LIMIT, SEO_TITLE_MAX, seoTitlePreview } from "@/lib/product-seo";
 import type { Category, Faq, Product, ProductDocument } from "@/lib/types";
 
 type Row = { k: string; v: string };
@@ -25,6 +26,9 @@ export function ProductForm({ product }: { product?: Product }) {
   const [docs, setDocs] = useState<ProductDocument[]>(product?.documents ?? []);
   const [uploading, setUploading] = useState(false);
   const [docUploading, setDocUploading] = useState<string | null>(null);
+  const [seoTitle, setSeoTitle] = useState(product?.seo_title ?? "");
+  const [seoDescription, setSeoDescription] = useState(product?.seo_description ?? "");
+  const [searchKeywords, setSearchKeywords] = useState(product?.search_keywords ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,6 +116,8 @@ export function ProductForm({ product }: { product?: Product }) {
       ...bisPatch(String(f.get("bis_number") ?? "").trim().toUpperCase(), product?.bis_number),
       // Only sent when used, so saving still works before migration 009 adds the column.
       ...equivalentsPatch(String(f.get("equivalents") ?? "").trim(), product?.equivalents),
+      // SEO words (migration 041): only sent when used, so saving still works before the update.
+      ...seoPatch(seoTitle, seoDescription, searchKeywords, product),
       ready_to_dispatch: f.get("ready_to_dispatch") === "on",
       is_featured: f.get("is_featured") === "on",
       ...newArrivalPatch(f.get("is_new_arrival") === "on", product?.is_new_arrival),
@@ -177,6 +183,25 @@ export function ProductForm({ product }: { product?: Product }) {
           </div>
           <label className="block text-sm font-medium">Short description<input name="short_description" maxLength={200} defaultValue={product?.short_description ?? ""} className={adminField} /></label>
           <label className="block text-sm font-medium">Full description<textarea name="description" rows={6} defaultValue={product?.description ?? ""} className={adminField} /></label>
+        </section>
+
+        <section className="space-y-4 rounded-md bg-white p-5 ring-1 ring-slate-200">
+          <h2 className="text-sm font-bold uppercase tracking-wide">Google &amp; search (SEO)</h2>
+          <p className="text-xs text-slate-500">Optional. Leave a box empty to keep the usual text: the product name as the title, and the short description with price and stock as the Google snippet.</p>
+          <label className="block text-sm font-medium">SEO title <Counter n={seoTitle.trim().length} limit={SEO_TITLE_LIMIT} />
+            <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={SEO_TITLE_MAX} placeholder={name || "e.g. BC547 NPN Transistor 45V 100mA TO-92 – Buy Online"} className={adminField} />
+          </label>
+          <label className="block text-sm font-medium">Meta description (Google snippet) <Counter n={seoDescription.trim().length} limit={SEO_DESCRIPTION_LIMIT} />
+            <textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} rows={3} maxLength={SEO_DESCRIPTION_MAX} placeholder="e.g. Buy BC547 NPN transistors online in India. In stock, ships in 24 hours, GST invoice." className={adminField} />
+          </label>
+          <label className="block text-sm font-medium">Search keywords <span className="font-normal text-slate-500">(comma separated – other names, spellings and uses customers type; the site search finds the product by these)</span>
+            <input value={searchKeywords} onChange={(e) => setSearchKeywords(e.target.value)} maxLength={SEARCH_KEYWORDS_MAX} placeholder="e.g. bc 547, npn transistor, small signal transistor, general purpose transistor" className={adminField} />
+          </label>
+          <div className="rounded border border-slate-200 bg-slate-50 p-3 text-sm" aria-label="Google preview">
+            <p className="text-xs text-slate-500">pcbdukaan.com › products › {slug || slugify(name) || "…"}</p>
+            <p className="truncate text-base text-[#1a0dab]">{seoTitlePreview(seoTitle, name || "Product name")}</p>
+            <p className="line-clamp-2 text-slate-600">{seoDescription.trim() || "Short description, price and stock (the usual snippet)."}</p>
+          </div>
         </section>
 
         <section className="space-y-4 rounded-md bg-white p-5 ring-1 ring-slate-200">
@@ -301,6 +326,24 @@ export function ProductForm({ product }: { product?: Product }) {
 function equivalentsPatch(value: string, current: string | null | undefined): { equivalents?: string | null } {
   if (value) return { equivalents: value };
   return current ? { equivalents: null } : {};
+}
+
+// SEO fields (migration 041): each one only sent when filled in or when clearing a saved value,
+// so saving still works on a database without the update.
+function seoPatch(title: string, description: string, keywords: string, product?: Product) {
+  const patch: { seo_title?: string | null; seo_description?: string | null; search_keywords?: string | null } = {};
+  const t = title.replace(/\s+/g, " ").trim();
+  const d = description.replace(/\s+/g, " ").trim();
+  const k = normalizeKeywords(keywords);
+  if (t || product?.seo_title) patch.seo_title = t || null;
+  if (d || product?.seo_description) patch.seo_description = d || null;
+  if (k || product?.search_keywords) patch.search_keywords = k || null;
+  return patch;
+}
+
+// Characters used, turning amber past what Google shows.
+function Counter({ n, limit }: { n: number; limit: number }) {
+  return <span className={`float-right text-xs font-normal ${n > limit ? "text-amber-700" : "text-slate-500"}`}>{n} / {limit}{n > limit ? " – Google may cut the rest" : ""}</span>;
 }
 
 // Only include "is_new_arrival" when it's used, so saving still works before migration 010 adds the column.

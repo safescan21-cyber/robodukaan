@@ -104,9 +104,11 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
   }
   const q = query.q?.trim().replace(/[%,()*\\]/g, " ").slice(0, 60);
   const from = (page - 1) * pageSize;
-  // full = use the newest columns (equivalents from 009, is_new_arrival from 010). If the database
-  // doesn't have them yet, the query is repeated without them so the shop keeps working.
-  const run = (full: boolean, newArrivalFilter = true) => {
+  // level 2 = also search the SEO search keywords (update 041); level 1 = use equivalents (009) and
+  // is_new_arrival (010); level 0 = the original columns only. If the database doesn't have a column yet,
+  // the query is repeated one level down so the shop keeps working.
+  const run = (level: 0 | 1 | 2, newArrivalFilter = true) => {
+    const full = level >= 1;
     const withEquivalents = full;
     let request = supabase.from("products").select(full ? `${CARD_FIELDS}, is_new_arrival` : CARD_FIELDS, { count: "exact" }).eq("is_active", true);
 
@@ -115,7 +117,8 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
     if (q) {
       request = request.or(
         // equivalents: part numbers of other brands this product replaces (Omron, Siemens …)
-        `name.ilike.%${q}%,brand.ilike.%${q}%,short_description.ilike.%${q}%,sku.ilike.%${q}%${withEquivalents ? `,equivalents.ilike.%${q}%` : ""}`,
+        // search_keywords: extra words saved in Admin → Products → SEO (other names, spellings, uses)
+        `name.ilike.%${q}%,brand.ilike.%${q}%,short_description.ilike.%${q}%,sku.ilike.%${q}%${withEquivalents ? `,equivalents.ilike.%${q}%` : ""}${level >= 2 ? `,search_keywords.ilike.%${q}%` : ""}`,
       );
     }
     if (query.minPrice != null) request = request.gte("price", query.minPrice);
@@ -147,10 +150,13 @@ export async function getProducts(query: ProductQuery = {}): Promise<{ products:
 
     return request.range(from, from + pageSize - 1);
   };
-  let { data, error, count } = await run(true);
-  if (error) ({ data, error, count } = await run(false));
+  // The keywords column only matters when searching, so other lists start at level 1.
+  let level: 0 | 1 | 2 = q ? 2 : 1;
+  let { data, error, count } = await run(level);
+  if (error && level === 2) ({ data, error, count } = await run((level = 1)));
+  if (error) ({ data, error, count } = await run((level = 0)));
   // "New arrivals" with nothing ticked yet: show the newest products instead of an empty page.
-  if (!error && query.newArrival && count === 0) ({ data, error, count } = await run(true, false));
+  if (!error && query.newArrival && count === 0) ({ data, error, count } = await run(level, false));
   logError("getProducts", error);
   return { products: normalize(data), total: count ?? 0 };
 }

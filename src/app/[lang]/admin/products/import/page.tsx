@@ -69,6 +69,7 @@ export default function ProductImportPage() {
       (p.hsn_code as string) ?? "", (p.bis_number as string) ?? "", (p.country_of_origin as string) ?? "", (p.manufacturer as string) ?? "", (p.warranty_months as number) ?? 0,
       yn(p.is_new_arrival), yn(p.ready_to_dispatch), yn(p.is_active), (p.images ?? []).join(" | "),
       ((p.documents as { name: string; url: string }[] | null) ?? []).map((d) => `${d.name} | ${d.url}`).join("; "),
+      (p.seo_title as string) ?? "", (p.seo_description as string) ?? "", (p.search_keywords as string) ?? "",
     ]);
     download(`pcbdukaan-products-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([[...IMPORT_COLUMNS], ...rows]));
   }
@@ -154,6 +155,7 @@ export default function ProductImportPage() {
             <li><b>new_arrival</b>, <b>ready_to_dispatch</b>, <b>active</b> – yes / no. <b>warranty_months</b>, <b>stock</b> – whole numbers.</li>
             <li><b>photos</b> – photo file names (e.g. <code>MW-EDR-120-24.jpg</code>, several separated by commas, up to 10 per product) or web links. Leave empty and name the photos after the SKU (<code>SKU.jpg</code>, <code>SKU-2.jpg</code>) – they are matched automatically.</li>
             <li><b>documents</b> – datasheet / catalogue links shown under Technical data: <code>Catalogue | https://…pdf; Product page | https://…</code> (https links, up to 10). Replaces the product&apos;s list; uploaded files are kept only if you leave the cell empty.</li>
+            <li><b>seo_title</b>, <b>seo_description</b>, <b>search_keywords</b> – the Google title (about 60 characters), the Google snippet (about 160) and extra search words, comma separated. To load only SEO words, upload a file with just <code>sku, seo_title, seo_description, search_keywords</code>: other details stay as they are. Use <b>seo_title</b> for the Google title – a column called <b>title</b> changes the product name.</li>
             <li>Empty cells don&apos;t change existing products.</li>
           </ul>
         </details>
