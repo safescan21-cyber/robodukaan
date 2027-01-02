@@ -5,9 +5,9 @@ import { useI18n, useRouter } from "@/i18n/client";
 import { formatINR, onRequest } from "@/lib/format";
 
 type Suggestion = { name: string; slug: string; sku: string; price: number; image: string | null };
-type Result = { total: number; products: Suggestion[]; categories: { name: string; slug: string }[] };
+type Result = { total: number; products: Suggestion[]; categories: { name: string; slug: string }[]; pages?: { name: string; href: string }[] };
 
-// The header search input with suggestions as you type (products + categories).
+// The header search input with suggestions as you type (products, categories, pages and blog posts).
 // Enter still submits the normal search form, so it works without JavaScript too.
 export function SearchBox({ placeholder, label }: { placeholder: string; label: string }) {
   const { t } = useI18n();
@@ -41,6 +41,7 @@ export function SearchBox({ placeholder, label }: { placeholder: string; label: 
   const items = [
     ...(result?.categories ?? []).map((c) => ({ key: `c-${c.slug}`, href: `/category/${c.slug}` })),
     ...(result?.products ?? []).map((p) => ({ key: `p-${p.slug}`, href: `/products/${p.slug}` })),
+    ...(result?.pages ?? []).map((p) => ({ key: `g-${p.href}`, href: p.href })),
   ];
   const show = open && q.trim().length >= 2 && result;
 
@@ -97,6 +98,17 @@ export function SearchBox({ placeholder, label }: { placeholder: string; label: 
                   <span className="block text-xs text-slate-500">{p.sku}</span>
                 </span>
                 <span className="shrink-0 font-semibold">{onRequest(p) ? t("price.onRequest") : formatINR(p.price)}</span>
+              </a>
+            );
+          })}
+          {(result.pages ?? []).map((p, j) => {
+            const i = result.categories.length + result.products.length + j;
+            return (
+              <a key={p.href} id={`${listId}-${i}`} role="option" aria-selected={active === i}
+                href={p.href} onClick={(e) => { e.preventDefault(); setOpen(false); router.push(p.href); }}
+                className={`flex items-center gap-2 px-4 py-2 ${active === i ? "bg-brand-50" : "hover:bg-slate-50"}`}>
+                <span aria-hidden="true">📄</span>
+                <span className="min-w-0 truncate font-semibold text-brand-700">{p.name}</span>
               </a>
             );
           })}

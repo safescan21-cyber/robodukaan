@@ -10,6 +10,8 @@ import { ExpertBox } from "@/components/ExpertBox";
 import { getT } from "@/i18n/server";
 import { getRepairService } from "@/lib/seo-content";
 import { DRIVE_BRANDS, codeSlug } from "@/lib/fault-codes";
+import { repairBrandDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 import { REPAIR_BRANDS, brandsForService, getRepairBrand } from "@/lib/repair-brands";
 import { RepairPrices, RepairPromise, priceText } from "@/components/RepairPromise";
 
@@ -20,17 +22,12 @@ export async function generateStaticParams() {
   return (await lang()) === "en" ? all : all.slice(0, 1);
 }
 
-const fit = (options: string[], max: number) => options.find((o) => o.length <= max) ?? options[options.length - 1];
-
 export async function generateMetadata(props: PageProps<"/[lang]/pcb-repair/[service]/[brand]">): Promise<Metadata> {
   const { service, brand } = await props.params;
   const b = getRepairBrand(service, brand);
   if (!b) return { title: "Not found" };
-  return {
-    title: fit([`${b.brand} ${b.noun} repair in India – board level`, `${b.brand} ${b.noun} repair in India`, `${b.brand} ${b.noun} repair`], 48),
-    description: `${b.brand} ${b.noun} repair at component level – ${b.series}. Free photo quote, no work without your approval, tested before return. Courier from anywhere in India.`.slice(0, 158),
-    alternates: { canonical: `/pcb-repair/${b.service}/${b.slug}` },
-  };
+  const path = `/pcb-repair/${b.service}/${b.slug}`;
+  return withPageSeo(path, { ...repairBrandDefaults(b), alternates: { canonical: path } }, true);
 }
 
 export default function BrandRepairPage(props: PageProps<"/[lang]/pcb-repair/[service]/[brand]">) {

@@ -11,7 +11,7 @@ import { useI18n } from "@/i18n/client";
 import { STORE } from "@/lib/constants";
 import { PhoneIcon, WhatsAppIcon } from "./ContactNumber";
 
-export function MobileMenu({ categories, showCnc = true, showCaseStudies = false }: { categories: Category[]; showCnc?: boolean; showCaseStudies?: boolean }) {
+export function MobileMenu({ categories, showCnc = true, showCaseStudies = false, showBlog = false }: { categories: Category[]; showCnc?: boolean; showCaseStudies?: boolean; showBlog?: boolean }) {
   const [open, setOpen] = useState(false);
   const { user, isAdmin } = useAuth();
   const { t } = useI18n();
@@ -63,7 +63,7 @@ export function MobileMenu({ categories, showCnc = true, showCaseStudies = false
                 </li>
               ))}
             </ul>
-            {siteSections(t, { showCnc, showCaseStudies }).map((sec) => (
+            {siteSections(t, { showCnc, showCaseStudies, showBlog }).map((sec) => (
               <div key={sec.key} className="border-t border-slate-200 py-2">
                 <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{sec.icon} {sec.title}</p>
                 <ul className="text-sm">

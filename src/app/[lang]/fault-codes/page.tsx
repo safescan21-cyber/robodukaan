@@ -8,15 +8,13 @@ import { FaultSearch } from "@/components/FaultSearch";
 import { FaultBrowser } from "@/components/FaultBrowser";
 import { STORE } from "@/lib/constants";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { pageSeoMeta } from "@/lib/page-seo";
+import { faultCodesDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 
-export const metadata: Metadata = {
-  title: "VFD, servo & PLC error codes – meaning & fix",
-  description: "VFD, servo, CNC and PLC error codes explained – oc, AL-014, F07801, 2310, Err02, SV0401, SF LED – causes and fixes for Delta, Siemens, ABB, Inovance, Fanuc.",
-  // Content is English in every language; the canonical is the English address.
-  ...pageSeoMeta("/fault-codes", "en", true),
-  alternates: { canonical: "/fault-codes" },
-};
+// Content is English in every language; the canonical is the English address.
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo("/fault-codes", { ...faultCodesDefaults(), alternates: { canonical: "/fault-codes" } }, true);
+}
 
 export default async function FaultCodesPage() {
   const { t } = await getT();

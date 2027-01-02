@@ -5,7 +5,7 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 export type SectionItem = { href: string; label: string; desc: string; icon: string };
 export type SiteSection = { key: "shop" | "support" | "learn"; title: string; icon: string; intro: string; cta: { href: string; label: string }; items: SectionItem[] };
 
-export function siteSections(t: T, opts: { showCnc: boolean; showCaseStudies?: boolean }): SiteSection[] {
+export function siteSections(t: T, opts: { showCnc: boolean; showCaseStudies?: boolean; showBlog?: boolean }): SiteSection[] {
   return [
     {
       key: "shop", title: t("nav.shop"), icon: "🛒",
@@ -46,6 +46,8 @@ export function siteSections(t: T, opts: { showCnc: boolean; showCaseStudies?: b
         { href: "/fault-codes", label: t("nav.faultCodes"), desc: t("sec.learn.faultsDesc"), icon: "⚠️" },
         { href: "/electrical-faults", label: t("sec.learn.electrical"), desc: t("sec.learn.electricalDesc"), icon: "⚡" },
         { href: "/repair-guides", label: t("nav.repairGuides"), desc: t("sec.learn.guidesDesc"), icon: "🛠️" },
+        // Shown once at least one post is published (Admin → SEO → Posts).
+        ...(opts.showBlog ? [{ href: "/blog", label: t("nav.blog"), desc: t("sec.learn.blogDesc"), icon: "📰" }] : []),
         { href: "/pcb-design", label: t("nav.pcbDesign"), desc: t("sec.learn.designDesc"), icon: "📐" },
         { href: "/pcb-repair-course", label: t("nav.repairCourse"), desc: t("sec.learn.courseDesc"), icon: "🎓" },
         ...(opts.showCnc ? [{ href: "/cnc-machines", label: t("sec.learn.cnc"), desc: t("sec.learn.cncDesc"), icon: "🏭" }] : []),

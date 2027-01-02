@@ -5,10 +5,12 @@ import { STORE } from "@/lib/constants";
 import { PhoneIcon, WhatsAppIcon } from "@/components/ContactNumber";
 import { getT, alternatesFor } from "@/i18n/server";
 import { getCompany } from "@/lib/data";
+import { contactDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
-  return { title: t("nav.contact"), description: t("meta.contact"), alternates: await alternatesFor("/contact") };
+  return withPageSeo("/contact", { ...contactDefaults(t), alternates: await alternatesFor("/contact") });
 }
 
 export default async function ContactPage() {

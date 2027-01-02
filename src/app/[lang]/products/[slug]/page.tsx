@@ -29,7 +29,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getT, alternatesFor } from "@/i18n/server";
 import { Stars } from "@/components/Stars";
 import { pageSeo, pageSeoMeta } from "@/lib/page-seo";
-import { keywordList, seoDescription, seoTitle } from "@/lib/product-seo";
+import { allKeywords, seoDescription, seoTitle, usualProductDescription } from "@/lib/product-seo";
 import { PRODUCT_GUIDES } from "@/lib/product-guides";
 
 export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]">) {
@@ -38,17 +38,11 @@ export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]
   const { t, locale } = await getT();
   if (!product) return { title: t("product.notFound") };
   const image = productImage(product);
-  const base = (product.short_description ?? product.description ?? "").trim();
-  // Short descriptions get price, stock and delivery added, so search results show a useful line.
-  const tail = onRequest(product)
-    ? t("meta.productTailRequest")
-    : t(product.stock > 0 ? "meta.productTail" : "meta.productTailOut", { price: formatINR(product.price) });
-  const fallback = (base.length < 110 ? `${base}${base && !/[.!?]$/.test(base) ? "." : ""} ${tail}` : base).trim().slice(0, 160) || undefined;
-  // SEO words saved in Admin → Products win; blank fields keep the usual title and description.
+  // SEO words saved in Admin → SEO → Products (or Admin → Products) win; blank fields keep the usual title and description.
   const guide = pageSeoMeta(`/products/${product.slug}`, locale);
   const title = seoTitle(product) ?? guide.title ?? product.name;
-  const description = seoDescription(product) ?? guide.description ?? fallback;
-  const keywords = keywordList(product.search_keywords);
+  const description = seoDescription(product) ?? guide.description ?? usualProductDescription(product, t);
+  const keywords = allKeywords(product);
   const ogTitle = typeof title === "string" ? title : (title as { absolute?: string }).absolute ?? product.name;
   return {
     title,

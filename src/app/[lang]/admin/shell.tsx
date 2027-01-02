@@ -17,7 +17,7 @@ const ITEMS = [
   { href: "/admin/repair-terms", label: "Repair promises", icon: "🤝" },
   { href: "/admin/company", label: "Company details", icon: "🏢" },
   { href: "/admin/business-links", label: "Business links", icon: "🔗" },
-  { href: "/admin/seo", label: "SEO settings", icon: "🔍" },
+  { href: "/admin/seo", label: "SEO", icon: "🔍" },
   { href: "/admin/workshop-notes", label: "Workshop notes", icon: "✍️" },
   { href: "/admin/cnc-photos", label: "CNC comparison", icon: "🏭" },
   { href: "/admin/vendors", label: "Vendors", icon: "🏭" },

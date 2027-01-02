@@ -55,6 +55,7 @@ export type Product = {
   seo_title?: string | null;
   seo_description?: string | null;
   search_keywords?: string | null;
+  focus_keyword?: string | null;   // update 042
 };
 
 export type Banner = {
@@ -378,3 +379,41 @@ export type CaseStudy = {
   created_at: string;
   updated_at: string;
 };
+
+// Admin → SEO → Pages (update 042): Google title, description and keywords of a page that isn't a product.
+export type PageSeoRow = {
+  path: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  search_keywords: string | null;
+  focus_keyword: string | null;
+  updated_at: string;
+};
+
+// Admin → SEO → Posts (update 042). body = the editor's JSON, drawn by components/PostBody.tsx.
+export type RichNode = {
+  type?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+  content?: RichNode[];
+};
+export type BlogPost = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  cover_image: string | null;
+  cover_alt: string | null;
+  body: RichNode;
+  tags: string[];
+  seo_title: string | null;
+  seo_description: string | null;
+  search_keywords: string | null;
+  focus_keyword: string | null;
+  is_published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type BlogPostCard = Omit<BlogPost, "body">;

@@ -9,8 +9,10 @@ import { ExpertBox } from "@/components/ExpertBox";
 import { RepairCta } from "@/components/LocationBlocks";
 import { getT } from "@/i18n/server";
 import { getRepairGuide } from "@/lib/repair-guides";
-import { DRIVE_BRANDS, codeSlug, getDriveBrand, kindLabel } from "@/lib/fault-codes";
+import { DRIVE_BRANDS, codeSlug, getDriveBrand } from "@/lib/fault-codes";
 import { repairBrandForFaultBrand } from "@/lib/repair-brands";
+import { faultBrandDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -24,24 +26,8 @@ export async function generateMetadata(props: PageProps<"/[lang]/fault-codes/[br
   const { brand } = await props.params;
   const b = getDriveBrand(brand);
   if (!b) return { title: "Not found" };
-  const codes = b.codes.slice(0, 4).map((c) => c.code).join(", ");
-  const short = b.codes.slice(0, 2).map((c) => c.code).join(", ");
-  // Keep titles under ~60 characters (with " | PCBDukaan") so Google shows them in full.
-  const opts = b.kind === "cnc"
-    ? [`${b.brand} alarm list – meaning & fix`, `${b.brand} alarms – meaning & fix`, `${b.short ?? b.brand} alarms – meaning & fix`]
-    : b.kind === "servo"
-    ? [`${b.brand} alarm codes – meaning & fix`, `${b.brand} alarm codes`]
-    : b.kind === "plc"
-    ? [`${b.brand} error codes & LED faults – fix`, `${b.brand} error codes & LEDs`, `${b.brand} error codes`]
-    : b.kind === "comm"
-    ? [`${b.brand} – meaning & fix`, `${b.brand}`, `${b.short ?? b.brand} error codes – meaning & fix`]
-    : [`${b.brand} inverter & VFD error codes – meaning & fix`, `${b.brand} inverter & VFD error codes`, `${b.brand} VFD error codes – fix`, `${b.brand} VFD error codes`];
-  const main = opts.find((o) => o.length <= 48) ?? opts[opts.length - 1];
-  return {
-    title: `${main} (${short}…)`.length <= 48 ? `${main} (${short}…)` : main,
-    description: `${b.brand} ${kindLabel(b)} error codes ${codes} and more explained: meaning, common causes and what to check. ${b.series}.`.slice(0, 158),
-    alternates: { canonical: `/fault-codes/${b.slug}` },
-  };
+  const path = `/fault-codes/${b.slug}`;
+  return withPageSeo(path, { ...faultBrandDefaults(b), alternates: { canonical: path } }, true);
 }
 
 export default function BrandFaultsPage(props: PageProps<"/[lang]/fault-codes/[brand]">) {

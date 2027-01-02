@@ -9,6 +9,10 @@ import { builtInFacts, customFacts, scoreFacts, type Fact } from "@/lib/ai-knowl
 import { rzpEnabled } from "@/lib/razorpay";
 import { multiQuote, noMatchQuote, quickQuote, quoteParts, stripQuantity, wantsQuote, type QuoteAnswer } from "@/lib/chat-quote";
 import { rankProducts } from "@/lib/product-match";
+import { fetchAll } from "@/lib/fetch-all";
+import { getBlogPosts } from "@/lib/data";
+import { getPagesWithKeywords } from "@/lib/seo-pages";
+import { allKeywords } from "@/lib/product-seo";
 
 // Website chat assistant. Answers with a small AI model running on this server
 // (Ollama, see deploy/ensure-chat.sh), grounded in the live product catalog.
@@ -28,12 +32,19 @@ const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 let factsCache: { at: number; facts: Fact[] } | null = null;
 async function allFacts(): Promise<Fact[]> {
   if (factsCache && Date.now() - factsCache.at < 60_000) return factsCache.facts;
-  const [{ data }, online, terms] = await Promise.all([
+  const [{ data }, online, terms, pages, posts] = await Promise.all([
     db().from("ai_knowledge").select("id, question, answer, keywords").eq("is_active", true).limit(300).then((r) => r, () => ({ data: null })),
     rzpEnabled().then((x) => !!x, () => false),
     db().from("site_content").select("value").eq("key", "repair_terms").maybeSingle().then((r) => mergeExtras(r.data?.value ?? null), () => mergeExtras(null)),
+    getPagesWithKeywords().catch(() => []),
+    getBlogPosts().catch(() => []),
   ]);
-  const facts = [...customFacts((data as { id: number; question: string; answer: string; keywords: string | null }[] | null) ?? []), ...builtInFacts({ onlinePayment: online, repair: terms })];
+  // Pages and blog posts with keywords saved in Admin → SEO, so the chat can point to them.
+  const seoFacts: Fact[] = [
+    ...pages.map((p) => ({ topic: p.label, keywords: p.keywords, text: `${p.description} Page: ${p.path}` })),
+    ...posts.map((p) => ({ topic: p.title, keywords: [...allKeywords(p), ...p.tags], text: `${clip(p.excerpt || p.seo_description || p.title, 250)} Article: /blog/${p.slug}` })),
+  ];
+  const facts = [...customFacts((data as { id: number; question: string; answer: string; keywords: string | null }[] | null) ?? []), ...builtInFacts({ onlinePayment: online, repair: terms }), ...seoFacts];
   // The owner changed an answer or a shop setting → forget the kept chat answers (see answers below).
   const sign = facts.map((f) => f.text).join("|");
   if (factsCache && sign !== factsCache.facts.map((f) => f.text).join("|")) answers.clear();
@@ -109,7 +120,7 @@ function allowed(ip: string) {
 type CatalogRow = {
   id: string; name: string; slug: string; price: number | string; mrp: number | string | null; stock: number;
   image_url: string | null; images: string[] | null; short_description: string | null; price_tiers: unknown;
-  sku: string | null; brand: string | null; equivalents?: string | null;
+  sku: string | null; brand: string | null; equivalents?: string | null; search_keywords?: string | null; focus_keyword?: string | null;
   category: { name: string; icon: string | null } | null;
 };
 let catalogSign = "";
@@ -118,24 +129,30 @@ async function catalog() {
   if (catalogCache && Date.now() - catalogCache.at < 120_000) return catalogCache;
   const supabase = db();
   const cols = "id, name, slug, price, mrp, stock, image_url, images, short_description, price_tiers, sku, brand, category:categories(name, icon)";
-  const [cats, withEq] = await Promise.all([
+  // Read page by page: the database returns at most 1,000 products per request.
+  const read = (fields: string) => fetchAll<CatalogRow>((from, to) => supabase.from("products").select(fields).eq("is_active", true).order("id").range(from, to), { max: 5000 });
+  const [cats, full] = await Promise.all([
     supabase.from("categories").select("name, slug").order("sort_order"),
-    supabase.from("products").select(`${cols}, equivalents`).eq("is_active", true).limit(5000),
+    read(`${cols}, equivalents, search_keywords, focus_keyword`),
   ]);
-  // "equivalents" (other brands' part numbers) came with update 009 – fall back without it.
-  const rows = withEq.error ? (await supabase.from("products").select(cols).eq("is_active", true).limit(5000)).data : withEq.data;
+  // Newer columns may not exist yet: search keywords came with updates 041/042, "equivalents" with 009.
+  let found = full;
+  if (found.error) found = await read(`${cols}, equivalents, search_keywords`);
+  if (found.error) found = await read(`${cols}, equivalents`);
+  if (found.error) found = await read(cols);
+  const rows = found.error ? null : found.data;
   if (!rows) return catalogCache ?? { at: 0, rows: [], categories: [] };
   // A price, stock or product changed → forget the kept answers, so none shows an old price.
-  const sign = (rows as unknown as CatalogRow[]).map((r) => `${r.id}:${r.price}:${r.stock}`).join(",");
+  const sign = rows.map((r) => `${r.id}:${r.price}:${r.stock}`).join(",");
   if (sign !== catalogSign) answers.clear();
   catalogSign = sign;
-  catalogCache = { at: Date.now(), rows: rows as unknown as CatalogRow[], categories: (cats.data ?? []) as { name: string; slug: string }[] };
+  catalogCache = { at: Date.now(), rows, categories: (cats.data ?? []) as { name: string; slug: string }[] };
   return catalogCache;
 }
 
 async function findProducts(text: string): Promise<{ products: FoundProduct[]; categories: { name: string; slug: string }[] }> {
   const { rows, categories } = await catalog();
-  const ranked = rankProducts(rows.map((r) => ({ ...r, price: Number(r.price), category: r.category?.name ?? null, row: r })), text);
+  const ranked = rankProducts(rows.map((r) => ({ ...r, price: Number(r.price), category: r.category?.name ?? null, keywords: [r.focus_keyword, r.search_keywords].filter(Boolean).join(", "), row: r })), text);
   const products = ranked.map(({ row: p, score }) => ({
     name: p.name, slug: p.slug, price: Number(p.price), mrp: p.mrp == null ? null : Number(p.mrp), stock: p.stock,
     image: productImage(p), category: p.category?.name ?? null, short: p.short_description,

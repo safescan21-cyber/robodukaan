@@ -19,7 +19,8 @@ import { RepairPrices, RepairPromise } from "@/components/RepairPromise";
 import { TrustStrip } from "@/components/TrustStrip";
 import { RepairEstimator } from "@/components/RepairEstimator";
 import { getCaseStudies } from "@/lib/data";
-import { pageSeoMeta } from "@/lib/page-seo";
+import { repairServiceDefaults } from "@/lib/page-defaults";
+import { withPageSeo } from "@/lib/seo-pages";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://pcbdukaan.com";
 
@@ -34,7 +35,8 @@ export async function generateMetadata(props: PageProps<"/[lang]/pcb-repair/[ser
   const s = getRepairService(service);
   if (!s) return { title: "Not found" };
   // Content is English in every language; the canonical is the English address.
-  return { title: s.title, description: s.description, ...pageSeoMeta(`/pcb-repair/${s.slug}`, "en", true), alternates: { canonical: `/pcb-repair/${s.slug}` } };
+  const path = `/pcb-repair/${s.slug}`;
+  return withPageSeo(path, { ...repairServiceDefaults(s), alternates: { canonical: path } }, true);
 }
 
 export default function RepairServicePage(props: PageProps<"/[lang]/pcb-repair/[service]">) {
